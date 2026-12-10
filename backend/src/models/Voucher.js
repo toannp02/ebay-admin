@@ -20,13 +20,11 @@ const voucherSchema = new Schema(
   { timestamps: true }
 );
 
-// Hook tự động cập nhật isActive trước khi lưu
+// Hook tự động vô hiệu hóa nếu hết hạn hoặc hết lượt dùng, nhưng vẫn giữ tôn trọng thao tác tắt thủ công của Admin
 voucherSchema.pre("save", function (next) {
   const now = new Date();
   if (this.expirationDate < now || this.usedCount >= this.usageLimit) {
     this.isActive = false;
-  } else {
-    this.isActive = true;
   }
   next();
 });

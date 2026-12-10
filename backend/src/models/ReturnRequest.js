@@ -11,6 +11,8 @@ const returnRequestSchema = new Schema(
       enum: ["pending", "approved", "rejected", "completed"],
       default: "pending",
     },
+    adminNote: { type: String, default: "" },
+    resolvedAt: { type: Date },
     createdAt: { type: Date, default: Date.now },
   },
   { timestamps: true }

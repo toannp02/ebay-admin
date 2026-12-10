@@ -1,11 +1,13 @@
 // src/pages/SignIn.jsx
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../features/auth/authSlice';
 import { login, verifyAdmin2FA } from '../services/authService';
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
+import { ADMIN_ROLES } from '../utils/roles';
+import { accountPathAfterSignIn } from '../utils/storefrontLinks';
 
 // Icons
 const EyeIcon = (props) => (
@@ -23,6 +25,7 @@ const EyeOffIcon = (props) => (
 
 const SignIn = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
 
   // Form state
@@ -93,11 +96,11 @@ const SignIn = () => {
       toast.success('Login successful!');
 
       // Redirect based on user role - admin-level roles (admin, monitor, support, finance)
-      const adminRoles = ['admin', 'monitor', 'support', 'finance'];
-      if (adminRoles.includes(response.user.role)) {
+      if (ADMIN_ROLES.includes(response.user.role)) {
         navigate('/admin'); // Admin-level users to admin dashboard
       } else {
-        navigate('/'); // Regular users (buyer/seller) to home page
+        const destination = accountPathAfterSignIn(location.state?.returnTo);
+        navigate(destination, { replace: destination !== '/' });
       }
 
     } catch (error) {
@@ -134,36 +137,40 @@ const SignIn = () => {
     setIsLoading(true);
     try {
       const result = await verifyAdmin2FA(tempToken, twoFACode, trustDevice);
-      // After verification, we need the user info; a simple way is to navigate and let app fetch profile
-      dispatch(setCredentials({ user: { role: 'admin' }, token: result.token }));
-      toast.success('2FA verified');
+      dispatch(
+        setCredentials({
+          user: result.user || { role: 'admin' },
+          token: result.accessToken || result.token,
+        })
+      );
+      toast.success('Xác thực 2FA thành công!');
       navigate('/admin');
     } catch (err) {
-      toast.error(err.message || '2FA verification failed');
+      toast.error(err.response?.data?.message || err.message || 'Xác thực 2FA thất bại');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="account-page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg"
+        className="account-panel space-y-8"
       >
         <div>
-          <h2 className="mt-2 text-center text-3xl font-extrabold text-gray-900">
+          <h1>
             Sign In
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
+          </h1>
+          <p className="mt-2 text-sm">
             Welcome back! Please sign in to your account
           </p>
         </div>
 
         <form className="mt-8 space-y-6" onSubmit={twoFARequired ? handleVerify2FA : handleSubmit}>
-          <div className="rounded-md shadow-sm space-y-4">
+          <div className="space-y-4">
             {/* Email Input */}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
@@ -175,7 +182,7 @@ const SignIn = () => {
                 type="email"
                 autoComplete="email"
                 required
-                className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F52BA] focus:border-[#0F52BA] sm:text-sm transition-all duration-200"
+                className="account-input mt-1"
                 placeholder="you@example.com"
                 value={formData.email}
                 onChange={handleChange}
@@ -194,7 +201,7 @@ const SignIn = () => {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
-                  className="appearance-none block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F52BA] focus:border-[#0F52BA] sm:text-sm transition-all duration-200"
+                  className="account-input account-password"
                   placeholder="Your password"
                   value={formData.password}
                   onChange={handleChange}
@@ -202,6 +209,7 @@ const SignIn = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-700"
                 >
                   {showPassword ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
@@ -221,7 +229,7 @@ const SignIn = () => {
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   required
-                  className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F52BA] focus:border-[#0F52BA] sm:text-sm transition-all duration-200"
+                  className="account-input mt-1"
                   placeholder="123456"
                   value={twoFACode}
                   onChange={(e) => setTwoFACode(e.target.value)}
@@ -240,7 +248,7 @@ const SignIn = () => {
 
           <div className="flex items-center justify-between">
             <div className="text-sm">
-              <Link to="/forgot-password" className="font-medium text-[#0F52BA] hover:text-[#0A3C8A] transition-colors">
+              <Link to="/forgot-password" className="account-link">
                 Forgot password?
               </Link>
             </div>
@@ -250,7 +258,7 @@ const SignIn = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-[#0F52BA] hover:bg-[#0A3C8A] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0F52BA] transition-all duration-200 ${isLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className="account-submit"
             >
               {isLoading ? (
                 <>
@@ -268,7 +276,7 @@ const SignIn = () => {
 
           <div className="text-sm text-center">
             <span className="text-gray-600">Don't have an account? </span>
-            <Link to="/signup" className="font-medium text-[#0F52BA] hover:text-[#0A3C8A] transition-colors">
+            <Link to="/signup" className="account-link">
               Sign Up
             </Link>
           </div>

@@ -234,23 +234,7 @@ const Checkout = () => {
           variant="h4" 
           component="h1" 
           gutterBottom 
-          sx={{ 
-            fontWeight: 700,
-            color: '#0F52BA',
-            position: 'relative',
-            pb: 2,
-            mb: 4,
-            '&:after': {
-              content: '""',
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              width: '60px',
-              height: '4px',
-              backgroundColor: '#0F52BA',
-              borderRadius: '2px'
-            }
-          }}
+          sx={{ fontWeight: 700, letterSpacing: '-0.02em', fontSize: { xs: '1.75rem', sm: '2.125rem' } }}
         >
           <ShoppingCartIcon sx={{ mr: 1, verticalAlign: 'middle' }} />
           Checkout
@@ -265,11 +249,11 @@ const Checkout = () => {
                 p: 4, 
                 mb: 4, 
                 borderRadius: 2,
-                boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
+                border: '1px solid var(--shopii-line)', boxShadow: 'none'
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                <LocalShippingIcon sx={{ mr: 1, color: '#0F52BA' }} />
+                <LocalShippingIcon sx={{ mr: 1, color: 'var(--shopii-primary)' }} />
                 <Typography variant="h5" fontWeight={600}>
                   Shipping Address
                 </Typography>
@@ -290,8 +274,8 @@ const Checkout = () => {
                           sx={{ 
                             p: 2, 
                             borderRadius: 2,
-                            borderColor: selectedAddressId === address._id ? '#0F52BA' : 'divider',
-                            backgroundColor: selectedAddressId === address._id ? 'rgba(15, 82, 186, 0.04)' : 'transparent',
+                            borderColor: selectedAddressId === address._id ? 'var(--shopii-primary)' : 'divider',
+                            backgroundColor: selectedAddressId === address._id ? 'var(--shopii-tint)' : 'transparent',
                             position: 'relative',
                             transition: 'all 0.2s'
                           }}
@@ -305,13 +289,13 @@ const Checkout = () => {
                                 position: 'absolute', 
                                 top: 8, 
                                 right: 8,
-                                backgroundColor: '#0F52BA'
+                                backgroundColor: 'var(--shopii-primary)'
                               }} 
                             />
                           )}
                           <FormControlLabel
                             value={address._id}
-                            control={<Radio sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }} />}
+                            control={<Radio sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }} />}
                             label={
                               <Box sx={{ ml: 1 }}>
                                 <Typography variant="body1" fontWeight={600}>
@@ -344,11 +328,11 @@ const Checkout = () => {
                 onClick={() => setIsAddressModalOpen(true)}
                 sx={{ 
                   mt: 3,
-                  borderColor: '#0F52BA',
-                  color: '#0F52BA',
+                  borderColor: 'var(--shopii-primary)',
+                  color: 'var(--shopii-primary)',
                   '&:hover': {
-                    borderColor: '#0A3C8A',
-                    backgroundColor: 'rgba(15, 82, 186, 0.04)',
+                    borderColor: 'var(--shopii-primary-dark)',
+                    backgroundColor: 'var(--shopii-tint)',
                   }
                 }}
               >
@@ -361,11 +345,11 @@ const Checkout = () => {
               sx={{ 
                 p: 4, 
                 borderRadius: 2,
-                boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
+                border: '1px solid var(--shopii-line)', boxShadow: 'none'
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                <DiscountIcon sx={{ mr: 1, color: '#0F52BA' }} />
+                <DiscountIcon sx={{ mr: 1, color: 'var(--shopii-primary)' }} />
                 <Typography variant="h5" fontWeight={600}>
                   Discount Code
                 </Typography>
@@ -408,9 +392,9 @@ const Checkout = () => {
                     disabled={voucherLoading || !couponCode.trim()}
                     sx={{ 
                       minWidth: 100,
-                      backgroundColor: '#0F52BA',
+                      backgroundColor: 'var(--shopii-primary)',
                       '&:hover': {
-                        backgroundColor: '#0A3C8A',
+                        backgroundColor: 'var(--shopii-primary-dark)',
                       }
                     }}
                   >
@@ -438,7 +422,7 @@ const Checkout = () => {
                 borderRadius: 2,
                 position: 'sticky',
                 top: 24,
-                boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
+                border: '1px solid var(--shopii-line)', boxShadow: 'none'
               }}
             >
               <Typography variant="h5" fontWeight={600} mb={3}>
@@ -514,7 +498,7 @@ const Checkout = () => {
                 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="h6" fontWeight={600}>Total:</Typography>
-                  <Typography variant="h6" fontWeight={700} color="#0F52BA">
+                  <Typography variant="h6" fontWeight={700} color="var(--shopii-primary)">
                     ₫{total.toLocaleString()}
                   </Typography>
                 </Box>
@@ -528,9 +512,9 @@ const Checkout = () => {
                 disabled={isProcessing || selectedProducts.length === 0}
                 sx={{ 
                   py: 1.5,
-                  backgroundColor: '#0F52BA',
+                  backgroundColor: 'var(--shopii-primary)',
                   '&:hover': {
-                    backgroundColor: '#0A3C8A',
+                    backgroundColor: 'var(--shopii-primary-dark)',
                   },
                   fontWeight: 600
                 }}
@@ -548,9 +532,9 @@ const Checkout = () => {
               <Box sx={{ 
                 mt: 3, 
                 p: 2, 
-                backgroundColor: 'rgba(15, 82, 186, 0.04)', 
+                backgroundColor: 'var(--shopii-tint)',
                 borderRadius: 2,
-                border: '1px dashed #0F52BA'
+                border: '1px dashed var(--shopii-primary)'
               }}>
                 <Typography variant="body2" color="text.secondary">
                   By placing your order, you agree to our terms and conditions. 
@@ -654,7 +638,7 @@ const Checkout = () => {
                   <Checkbox 
                     checked={newAddress.isDefault}
                     onChange={(e) => setNewAddress({ ...newAddress, isDefault: e.target.checked })}
-                    sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }}
+                    sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }}
                   />
                 }
                 label="Set as default address"
@@ -681,9 +665,9 @@ const Checkout = () => {
               variant="contained"
               onClick={handleAddAddress}
               sx={{ 
-                backgroundColor: '#0F52BA',
+                backgroundColor: 'var(--shopii-primary)',
                 '&:hover': {
-                  backgroundColor: '#0A3C8A',
+                  backgroundColor: 'var(--shopii-primary-dark)',
                 }
               }}
             >

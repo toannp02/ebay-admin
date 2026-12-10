@@ -97,12 +97,13 @@ exports.login = async (req, res) => {
       return res.status(400).json({ success: false, message: "Thông tin đăng nhập không hợp lệ" });
     }
 
-    // Admin IP/2FA policy
+    // Admin IP/2FA policy for all admin-level roles
     const { isInternalIp } = require('../utils/ip');
+    const { ADMIN_ROLES } = require('../middleware/rbac');
     const internal = isInternalIp(req);
 
-    // If admin and not internal and 2FA enabled -> return temp token and requires2FA
-    if (user.role === 'admin' && !internal) {
+    // If admin-level user and not internal -> check trusted device or require 2FA
+    if (ADMIN_ROLES.includes(user.role) && !internal) {
       // If a trusted-device cookie exists and is valid, bypass 2FA
       const deviceCookie = req.cookies && req.cookies.admin_trusted_device;
       if (deviceCookie && user.trustedDevices && user.trustedDevices.length) {
@@ -116,7 +117,20 @@ exports.login = async (req, res) => {
             process.env.JWT_SECRET,
             { expiresIn: '1d' }
           );
-          return res.json({ success: true, token, user: { id: user._id, username: user.username, role: user.role } });
+          return res.json({
+            success: true,
+            token,
+            accessToken: token,
+            user: {
+              id: user._id,
+              username: user.username,
+              fullname: user.fullname,
+              email: user.email,
+              role: user.role,
+              action: user.action,
+              accountStatus: user.accountStatus,
+            },
+          });
         }
       }
 
@@ -308,45 +322,77 @@ exports.getProfile = async (req, res) => {
 // --- Admin 2FA setup (TOTP) ---
 exports.setupAdmin2FA = async (req, res) => {
   try {
+    const { ADMIN_ROLES } = require('../middleware/rbac');
     const user = await User.findById(req.user.id);
-    if (!user || user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Only admin can setup 2FA' });
+    if (!user || !ADMIN_ROLES.includes(user.role)) {
+      return res.status(403).json({ success: false, message: 'Only admin staff can setup 2FA' });
     }
-    const secret = speakeasy.generateSecret({ name: `Shopii Admin (${user.email})` });
-    user.twoFASecret = secret.base32;
-    user.twoFAEnabled = true;
-    await user.save();
 
-    const otpauth = secret.otpauth_url;
+    // Reuse an unverified secret if already generated (prevents React StrictMode double-POST race)
+    const forceRegenerate = Boolean(req.body && req.body.regenerate);
+    let base32Secret = user.twoFASecret;
+    let otpauth;
+
+    if (!base32Secret || forceRegenerate) {
+      const secret = speakeasy.generateSecret({ name: `Shopii Admin (${user.email})` });
+      base32Secret = secret.base32;
+      otpauth = secret.otpauth_url;
+      user.twoFASecret = base32Secret;
+      await user.save();
+    } else {
+      otpauth = speakeasy.otpauthURL({
+        secret: base32Secret,
+        label: encodeURIComponent(`Shopii Admin (${user.email})`),
+        encoding: 'base32',
+      });
+    }
+
     const qr = await qrcode.toDataURL(otpauth);
-    return res.json({ success: true, otpauth, qr });
+    return res.json({
+      success: true,
+      otpauth,
+      qr,
+      secret: base32Secret,
+      twoFAEnabled: Boolean(user.twoFAEnabled),
+    });
   } catch (err) {
     logger.error('setupAdmin2FA error:', err);
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
-// --- Verify admin 2FA and issue full token ---
+// --- Verify admin 2FA and issue full token (supports both login challenge & initial setup confirmation) ---
 exports.verifyAdmin2FA = async (req, res) => {
   try {
     const { token, trustDevice } = req.body; // 6-digit code and optional trust flag
     const authHeader = req.headers.authorization || '';
-    const temp = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
-    if (!temp) {
-      return res.status(400).json({ success: false, message: 'Missing temporary token' });
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+    if (!bearer) {
+      return res.status(400).json({ success: false, message: 'Missing authentication token' });
     }
-    const decoded = jwt.verify(temp, process.env.JWT_SECRET);
-    if (!decoded.twoFARequired) {
-      return res.status(400).json({ success: false, message: 'Token is not a 2FA token' });
+    const decoded = jwt.verify(bearer, process.env.JWT_SECRET);
+    if (!decoded.twoFARequired && !decoded.twoFASetup && !decoded.id) {
+      return res.status(400).json({ success: false, message: 'Invalid 2FA verification token' });
     }
     const user = await User.findById(decoded.id);
-    if (!user || !user.twoFAEnabled || !user.twoFASecret) {
-      return res.status(400).json({ success: false, message: '2FA not set up' });
+    if (!user || !user.twoFASecret) {
+      return res.status(400).json({ success: false, message: '2FA chưa được khởi tạo' });
     }
-    const ok = speakeasy.totp.verify({ secret: user.twoFASecret, encoding: 'base32', token });
+    const ok = speakeasy.totp.verify({
+      secret: user.twoFASecret,
+      encoding: 'base32',
+      token: String(token || '').trim(),
+      window: 1,
+    });
     if (!ok) {
-      return res.status(401).json({ success: false, message: 'Invalid 2FA code' });
+      return res.status(401).json({ success: false, message: 'Mã xác thực 2FA không chính xác' });
     }
+
+    if (!user.twoFAEnabled) {
+      user.twoFAEnabled = true;
+      await user.save();
+    }
+
     const fullToken = jwt.sign(
       { id: user._id, role: user.role, twoFAVerified: true },
       process.env.JWT_SECRET,
@@ -371,7 +417,20 @@ exports.verifyAdmin2FA = async (req, res) => {
         maxAge: ttlDays * 24 * 60 * 60 * 1000
       });
     }
-    return res.json({ success: true, token: fullToken });
+    return res.json({
+      success: true,
+      token: fullToken,
+      accessToken: fullToken,
+      user: {
+        id: user._id,
+        username: user.username,
+        fullname: user.fullname,
+        email: user.email,
+        role: user.role,
+        action: user.action,
+        accountStatus: user.accountStatus,
+      },
+    });
   } catch (err) {
     logger.error('verifyAdmin2FA error:', err);
     return res.status(500).json({ success: false, message: 'Server error' });

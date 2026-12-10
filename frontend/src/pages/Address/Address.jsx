@@ -78,22 +78,7 @@ const Address = () => {
           <Typography 
             variant="h4" 
             component="h1" 
-            sx={{ 
-              fontWeight: 700,
-              color: '#0F52BA',
-              position: 'relative',
-              pb: 2,
-              '&:after': {
-                content: '""',
-                position: 'absolute',
-                bottom: 0,
-                left: 0,
-                width: '60px',
-                height: '4px',
-                backgroundColor: '#0F52BA',
-                borderRadius: '2px'
-              }
-            }}
+            sx={{ fontWeight: 700, letterSpacing: '-0.02em', fontSize: { xs: '1.75rem', sm: '2.125rem' } }}
           >
             <LocationOnIcon sx={{ mr: 1, verticalAlign: 'middle' }} />
             My Addresses
@@ -103,9 +88,9 @@ const Address = () => {
             startIcon={<AddIcon />}
             onClick={() => setShowForm(true)}
             sx={{ 
-              backgroundColor: '#0F52BA',
+              backgroundColor: 'var(--shopii-primary)',
               '&:hover': {
-                backgroundColor: '#0A3C8A',
+                backgroundColor: 'var(--shopii-primary-dark)',
               }
             }}
           >
@@ -121,7 +106,7 @@ const Address = () => {
 
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', my: 4 }}>
-            <CircularProgress sx={{ color: '#0F52BA' }} />
+            <CircularProgress sx={{ color: 'var(--shopii-primary)' }} />
           </Box>
         ) : addresses.length === 0 ? (
           <Paper 
@@ -130,7 +115,7 @@ const Address = () => {
               p: 4, 
               textAlign: 'center',
               borderRadius: 2,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
+              border: '1px solid var(--shopii-line)', boxShadow: 'none'
             }}
           >
             <Typography variant="h6" color="text.secondary" gutterBottom>
@@ -144,9 +129,9 @@ const Address = () => {
               startIcon={<AddIcon />}
               onClick={() => setShowForm(true)}
               sx={{ 
-                backgroundColor: '#0F52BA',
+                backgroundColor: 'var(--shopii-primary)',
                 '&:hover': {
-                  backgroundColor: '#0A3C8A',
+                  backgroundColor: 'var(--shopii-primary-dark)',
                 }
               }}
             >
@@ -167,9 +152,9 @@ const Address = () => {
                     sx={{ 
                       p: 3, 
                       borderRadius: 2,
-                      boxShadow: '0 10px 30px rgba(0,0,0,0.05)',
+                      border: '1px solid var(--shopii-line)', boxShadow: 'none',
                       position: 'relative',
-                      borderLeft: address.isDefault ? '4px solid #0F52BA' : 'none'
+                      borderLeft: address.isDefault ? '4px solid var(--shopii-primary)' : 'none'
                     }}
                   >
                     {address.isDefault && (
@@ -181,7 +166,7 @@ const Address = () => {
                           position: 'absolute', 
                           top: 16, 
                           right: 16,
-                          backgroundColor: '#0F52BA'
+                          backgroundColor: 'var(--shopii-primary)'
                         }} 
                       />
                     )}
@@ -207,11 +192,11 @@ const Address = () => {
                         size="small"
                         onClick={() => setCurrentAddress(address)}
                         sx={{ 
-                          borderColor: '#0F52BA',
-                          color: '#0F52BA',
+                          borderColor: 'var(--shopii-primary)',
+                          color: 'var(--shopii-primary)',
                           '&:hover': {
-                            borderColor: '#0A3C8A',
-                            backgroundColor: 'rgba(15, 82, 186, 0.04)',
+                            borderColor: 'var(--shopii-primary-dark)',
+                            backgroundColor: 'var(--shopii-tint)',
                           }
                         }}
                       >
@@ -459,7 +444,7 @@ const AddressForm = ({ address, onSubmit, phoneError, setPhoneError }) => {
               name="isDefault"
               checked={formData.isDefault}
               onChange={handleCheckboxChange}
-              sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }}
+              sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }}
             />
           }
           label="Set as default address"
@@ -472,9 +457,9 @@ const AddressForm = ({ address, onSubmit, phoneError, setPhoneError }) => {
             variant="contained"
             onClick={handleSubmit}
             sx={{ 
-              backgroundColor: '#0F52BA',
+              backgroundColor: 'var(--shopii-primary)',
               '&:hover': {
-                backgroundColor: '#0A3C8A',
+                backgroundColor: 'var(--shopii-primary-dark)',
               }
             }}
           >

@@ -1,39 +1,16 @@
-import axios from 'axios';
+import adminApi from '../../../services/adminApi';
 
 class AdminDisputeService {
-  constructor() {
-    this.baseURL = 'http://localhost:9999/api/admin/disputes';
-    this.token = localStorage.getItem('accessToken') || '';
+  async getDisputes(params = {}) {
+    const res = await adminApi.getDisputes(params);
+    return res.data;
   }
 
-  refreshToken() {
-    this.token = localStorage.getItem('accessToken') || '';
-  }
-
-  async getAllDisputes(params = {}) {
-    try {
-      const response = await axios.get(this.baseURL, {
-        headers: { Authorization: `Bearer ${this.token}` },
-        params,
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching disputes', error.response || error);
-      throw error;
-    }
-  }
-
-  async updateDispute(id, body) {
-    try {
-      const response = await axios.put(`${this.baseURL}/${id}`, body, {
-        headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error updating dispute', error.response || error);
-      throw error;
-    }
+  async updateDispute(disputeId, payload) {
+    const res = await adminApi.updateDispute(disputeId, payload);
+    return res.data;
   }
 }
 
-export default new AdminDisputeService();
+const adminDisputeService = new AdminDisputeService();
+export default adminDisputeService;

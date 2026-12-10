@@ -1,15 +1,6 @@
-import React, { useEffect } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import React from 'react';
 import VoucherList from './VoucherList';
 
-const ManageVoucher = () => {
-  const { handleSetDashboardTitle } = useOutletContext();
-  
-  useEffect(() => {
-    handleSetDashboardTitle("Voucher Management");
-  }, [handleSetDashboardTitle]);
-
+export default function ManageVoucher() {
   return <VoucherList />;
-};
-
-export default ManageVoucher; 
+}

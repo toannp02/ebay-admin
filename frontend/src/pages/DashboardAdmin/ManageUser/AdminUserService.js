@@ -1,85 +1,11 @@
-import { api } from "../../index";
+import adminApi from '../../../services/adminApi';
 
-class AdminUserService {
-  async getAllUsers(
-    page = 1,
-    limit = 10,
-    search = "",
-    roles = [],
-    action = ""
-  ) {
-    try {
-      const { data } = await api.get(
-        `/api/admin/users?page=${page}&limit=${limit}&search=${search}&role=${roles.join(
-          ","
-        )}&action=${action}`
-      );
-      if (data) return data;
-    } catch (error) {
-      throw new Error(
-        error.response ? error.response.data.message : error.message
-      );
-    }
-  }
+const AdminUserService = {
+  getAllUsers: (params) => adminApi.getUsers(params).then((r) => r.data),
+  getUserDetails: (id) => adminApi.getUserDetails(id).then((r) => r.data),
+  updateUser: (id, data) => adminApi.updateUser(id, data).then((r) => r.data),
+  deleteUser: (id) => adminApi.deleteUser(id).then((r) => r.data),
+  createAdminUser: (data) => adminApi.createAdminUser(data).then((r) => r.data),
+};
 
-  async getUserDetails(userId) {
-    try {
-      const { data } = await api.get(`/api/admin/users/${userId}`);
-      if (data) return data;
-    } catch (error) {
-      throw new Error(
-        error.response ? error.response.data.message : error.message
-      );
-    }
-  }
-
-  async updateUserByAdmin(userId, userData) {
-    try {
-      const { data } = await api.put(`/api/admin/users/${userId}`, userData);
-      if (data) return data;
-    } catch (error) {
-      throw new Error(
-        error.response ? error.response.data.message : error.message
-      );
-    }
-  }
-
-  async getAllStores(page = 1, limit = 10, search = "", statuses = []) {
-    try {
-      const { data } = await api.get(
-        `/api/admin/stores?page=${page}&limit=${limit}&search=${search}&status=${statuses.join(
-          ","
-        )}`
-      );
-      if (data) return data;
-    } catch (error) {
-      throw new Error(
-        error.response ? error.response.data.message : error.message
-      );
-    }
-  }
-
-  async getStoreDetails(storeId) {
-    try {
-      const { data } = await api.get(`/api/admin/stores/${storeId}`);
-      if (data) return data;
-    } catch (error) {
-      throw new Error(
-        error.response ? error.response.data.message : error.message
-      );
-    }
-  }
-
-  async updateStoreByAdmin(storeId, storeData) {
-    try {
-      const { data } = await api.put(`/api/admin/stores/${storeId}`, storeData);
-      if (data) return data;
-    } catch (error) {
-      throw new Error(
-        error.response ? error.response.data.message : error.message
-      );
-    }
-  }
-}
-
-export default new AdminUserService();
+export default AdminUserService;

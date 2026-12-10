@@ -64,7 +64,7 @@ const ItemCard = ({
             <Checkbox
               checked={isSelected}
               onChange={onSelect}
-              sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }}
+              sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }}
             />
           </Box>
           
@@ -153,7 +153,7 @@ const ItemCard = ({
           
           {/* Subtotal */}
           <Box sx={{ minWidth: 80, textAlign: 'right', mr: 2 }}>
-            <Typography variant="subtitle1" fontWeight={700} color="#0F52BA">
+            <Typography variant="subtitle1" fontWeight={700} color="var(--shopii-primary)">
               ${(item.quantity * (item.price || 0)).toFixed(2)}
             </Typography>
           </Box>

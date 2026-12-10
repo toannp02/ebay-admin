@@ -249,7 +249,7 @@ const OrderHistory = () => {
       >
         <div className="flex items-center gap-3">
           <div className="bg-blue-100 p-2.5 rounded-full">
-            <FaShoppingBag className="text-blue-600 text-xl" />
+            <FaShoppingBag className="text-[var(--shopii-primary)] text-xl" />
           </div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-800">My Orders</h1>
         </div>
@@ -312,7 +312,7 @@ const OrderHistory = () => {
                 transition={{ delay: 0.1 * (index % 5) }}
               >
                 {/* Order Header */}
-                <div className={`flex justify-between items-center p-5 ${expandedOrders[order._id] ? 'bg-blue-50 border-b border-blue-100' : 'bg-white'}`}>
+                <div className={`flex justify-between items-center p-5 ${expandedOrders[order._id] ? 'bg-[var(--shopii-tint)] border-b border-blue-100' : 'bg-white'}`}>
                   <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
                     <div>
                       <span className="text-xs uppercase tracking-wider text-gray-500 block mb-1">Order ID</span>
@@ -363,7 +363,7 @@ const OrderHistory = () => {
                     {shouldShowPaymentButton(order._id) && (
                       <button
                         onClick={() => handleProceedToPayment(order._id)}
-                        className="text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+                        className="text-white bg-[var(--shopii-primary)] hover:bg-[var(--shopii-primary-dark)] px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
                       >
                         <FaCreditCard />
                         Pay Now
@@ -372,7 +372,7 @@ const OrderHistory = () => {
                     
                     <Link 
                       to={`/order-details/${order._id}`}
-                      className="text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 transition-colors px-4 py-2 rounded-lg text-sm font-medium hidden md:block"
+                      className="text-[var(--shopii-primary)] hover:text-[var(--shopii-primary-dark)] bg-[var(--shopii-tint)] hover:bg-blue-100 transition-colors px-4 py-2 rounded-lg text-sm font-medium hidden md:block"
                     >
                       View Details
                     </Link>
@@ -462,7 +462,7 @@ const OrderHistory = () => {
                                     ) : (
                                       <Link 
                                         to={`/write-review/${item.productId._id}`} 
-                                        className="text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 transition-colors px-3 py-1.5 rounded-lg text-sm font-medium inline-flex items-center gap-1"
+                                        className="text-[var(--shopii-primary)] hover:text-[var(--shopii-primary-dark)] bg-[var(--shopii-tint)] hover:bg-blue-100 transition-colors px-3 py-1.5 rounded-lg text-sm font-medium inline-flex items-center gap-1"
                                       >
                                         <FaStar className="text-yellow-400 text-xs" /> 
                                         Write Review
@@ -482,7 +482,7 @@ const OrderHistory = () => {
                         {shouldShowPaymentButton(order._id) && (
                           <button
                             onClick={() => handleProceedToPayment(order._id)}
-                            className="text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 md:hidden"
+                            className="text-white bg-[var(--shopii-primary)] hover:bg-[var(--shopii-primary-dark)] px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 md:hidden"
                           >
                             <FaCreditCard />
                             Pay Now
@@ -491,7 +491,7 @@ const OrderHistory = () => {
                       </div>
                       <Link 
                         to={`/order-details/${order._id}`}
-                        className="text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 transition-colors px-4 py-2 rounded-lg text-sm font-medium md:hidden flex items-center gap-2"
+                        className="text-[var(--shopii-primary)] hover:text-[var(--shopii-primary-dark)] bg-[var(--shopii-tint)] hover:bg-blue-100 transition-colors px-4 py-2 rounded-lg text-sm font-medium md:hidden flex items-center gap-2"
                       >
                         View Complete Details
                       </Link>
@@ -517,14 +517,14 @@ const OrderHistory = () => {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white border rounded-xl p-12 text-center shadow-sm max-w-lg mx-auto"
         >
-          <div className="bg-blue-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+          <div className="bg-[var(--shopii-tint)] w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
             <FaShoppingBag className="text-blue-500 text-3xl" />
           </div>
           <h2 className="text-2xl font-bold text-gray-800 mb-4">No Orders Yet</h2>
           <p className="text-gray-600 mb-6">You haven't placed any orders yet. Start shopping to see your orders here.</p>
           <Link
             to="/"
-            className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center gap-2 font-medium"
+            className="bg-[var(--shopii-primary)] text-white px-6 py-3 rounded-lg hover:bg-[var(--shopii-primary-dark)] transition-colors inline-flex items-center gap-2 font-medium"
           >
             <FaShoppingBag className="text-sm" />
             Start Shopping

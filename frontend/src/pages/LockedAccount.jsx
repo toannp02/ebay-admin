@@ -110,13 +110,7 @@ export default function LockedAccount() {
   }, [navigate]);
 
   const handleCreateDispute = () => {
-    // Navigate to create dispute page
-    navigate('/disputes/create', {
-      state: {
-        type: 'account_lock',
-        reason: 'Yêu cầu mở khóa tài khoản',
-      },
-    });
+    window.location.href = 'mailto:support@shopii.com?subject=Khieu%20nai%20khoa%20tai%20khoan';
   };
 
   const formatDate = (date) => {
@@ -225,6 +219,7 @@ export default function LockedAccount() {
             onClick={() => {
               localStorage.removeItem('accessToken');
               localStorage.removeItem('token');
+              localStorage.removeItem('persist:root');
               navigate('/signin');
             }}
             sx={{ minWidth: 200 }}

@@ -1,35 +1,34 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { Navigate } from 'react-router-dom';
+import { ADMIN_ROLES } from '../utils/roles';
 
-/**
- * ProtectedRoute component
- * Props:
- *  - allowedRoles: array of allowed role strings
- *  - children
- */
 const ProtectedRoute = ({ allowedRoles = [], children }) => {
   const auth = useSelector((state) => state.auth);
   const user = auth?.user;
+  const storedToken =
+    auth?.token ||
+    localStorage.getItem('accessToken') ||
+    localStorage.getItem('token');
 
-  // Check if not authenticated
-  if (!auth?.isAuthenticated) {
+  if (!auth?.isAuthenticated || !storedToken) {
     return <Navigate to="/signin" replace />;
   }
 
-  // Check if no role restrictions
   if (!allowedRoles || allowedRoles.length === 0) {
-    return children; // no restriction
+    return children;
   }
 
-  // Check if user has one of the allowed roles
   if (user && allowedRoles.includes(user.role)) {
     return children;
   }
 
-  // User is authenticated but doesn't have permission
-  console.warn(`User role '${user?.role}' not in allowed roles: ${allowedRoles.join(', ')}`);
-  return <Navigate to="/" replace />; // redirect to home
+  // If an admin-staff role visits an admin sub-tab outside their permission, keep them inside /admin
+  if (user && ADMIN_ROLES.includes(user.role)) {
+    return <Navigate to="/admin" replace />;
+  }
+
+  return <Navigate to="/" replace />;
 };
 
 export default ProtectedRoute;

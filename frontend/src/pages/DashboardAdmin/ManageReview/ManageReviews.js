@@ -1,128 +1,374 @@
-import React, { useEffect, useState } from 'react';
-import AdminReviewService from './AdminReviewService';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import {
+  Box,
+  Paper,
+  Stack,
+  Typography,
+  Button,
+  TextField,
+  MenuItem,
+  InputAdornment,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TableContainer,
+  Avatar,
+  IconButton,
+  Tooltip,
+  Pagination,
+  Rating,
+} from '@mui/material';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import SubdirectoryArrowRightRoundedIcon from '@mui/icons-material/SubdirectoryArrowRightRounded';
+import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
+import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
+import adminReviewService from './AdminReviewService';
+import {
+  ADMIN_CARD_SX,
+  ADMIN_FILTER_BAR_SX,
+  ADMIN_FILTER_LAYOUT_PROPS,
+  ADMIN_TABLE_HEAD_SX,
+  ADMIN_TABLE_ROW_SX,
+  TABULAR_NUMS_SX,
+  PageHeader,
+  StatusBadge,
+  TableSkeletonRows,
+  EmptyStateRow,
+  ConfirmDialog,
+  formatDateVN,
+  formatNumber,
+} from '../shared/AdminComponents';
+import { toast } from 'react-toastify';
 
 export default function ManageReviews() {
+  const { handleSetDashboardTitle, isReadOnlyRole } = useOutletContext() || {};
+
   const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [search, setSearch] = useState('');
-  const [ratingFilter, setRatingFilter] = useState('');
+  const [totalMatching, setTotalMatching] = useState(0);
 
-  const load = async (opts = {}) => {
-    setLoading(true);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [ratingFilter, setRatingFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (handleSetDashboardTitle) {
+      handleSetDashboardTitle('Kiểm duyệt Đánh giá & Bình luận');
+    }
+  }, [handleSetDashboardTitle]);
+
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchReviews = useCallback(async () => {
     try {
-      AdminReviewService.refreshToken();
-      const p = opts.page || page;
-      const l = opts.limit || limit;
-      const params = { page: p, limit: l };
-      if (opts.search !== undefined) params.search = opts.search;
-      else if (search) params.search = search;
-      if (opts.rating !== undefined) params.rating = opts.rating;
-      else if (ratingFilter) params.rating = ratingFilter;
+      setLoading(true);
+      const params = {
+        page: currentPage,
+        limit: 10,
+      };
+      if (debouncedSearch) params.search = debouncedSearch;
+      if (ratingFilter !== 'all') params.rating = ratingFilter;
+      if (typeFilter !== 'all') params.type = typeFilter;
 
-      const res = await AdminReviewService.getAllReviews(params);
-      // backend returns { success, count, totalPages, currentPage, data }
-      setReviews(res.data || []);
-      setTotalPages(res.totalPages || 1);
-      setPage(res.currentPage || p);
-      setLimit(l);
+      const res = await adminReviewService.getReviews(params);
+      if (res?.success) {
+        setReviews(res.data || []);
+        setTotalPages(res.totalPages || 1);
+        setTotalMatching(res.total ?? res.count ?? 0);
+      }
     } catch (err) {
-      console.error(err);
-      alert('Không thể tải danh sách đánh giá');
+      toast.error(err.response?.data?.message || 'Lỗi khi tải danh sách đánh giá');
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, debouncedSearch, ratingFilter, typeFilter]);
 
   useEffect(() => {
-    load({ page: 1 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    fetchReviews();
+  }, [fetchReviews]);
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this review?')) return;
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setDebouncedSearch('');
+    setRatingFilter('all');
+    setTypeFilter('all');
+    setCurrentPage(1);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await AdminReviewService.deleteReview(id);
-      // reload current page
-      await load({ page });
-      alert('Deleted successfully');
+      setDeleting(true);
+      await adminReviewService.deleteReview(deleteTarget._id);
+      toast.success('Đã gỡ bỏ đánh giá thành công');
+      setDeleteTarget(null);
+      fetchReviews();
     } catch (err) {
-      console.error(err);
-      alert('Delete failed');
+      toast.error(err.response?.data?.message || 'Lỗi khi xóa đánh giá');
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    setPage(1);
-    await load({ page: 1, search });
-  };
+  const hasActiveFilters =
+    Boolean(debouncedSearch) || ratingFilter !== 'all' || typeFilter !== 'all';
 
   return (
-    <div className="p-6">
-      <h2 className="text-2xl mb-4">Manage Reviews</h2>
+    <Box>
+      <PageHeader
+        title="Kiểm duyệt Đánh giá & Phản hồi"
+        subtitle="Giám sát chất lượng bình luận sản phẩm, lọc đánh giá tiêu cực hoặc spam vi phạm tiêu chuẩn cộng đồng"
+        actions={
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<RefreshRoundedIcon />}
+            onClick={fetchReviews}
+            disabled={loading}
+            sx={{ bgcolor: '#fff', borderColor: '#e2e8f0', color: '#334155', borderRadius: 2 }}
+          >
+            Làm mới
+          </Button>
+        }
+      />
 
-      <form className="flex gap-2 mb-4" onSubmit={handleSearch}>
-        <input className="border px-2 py-1" placeholder="Search... (product, reviewer, comment)" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select value={ratingFilter} onChange={(e) => setRatingFilter(e.target.value)} className="border px-2 py-1">
-          <option value="">--All ratings--</option>
-          <option value="5">5</option>
-          <option value="4">4</option>
-          <option value="3">3</option>
-          <option value="2">2</option>
-          <option value="1">1</option>
-        </select>
-        <select value={limit} onChange={(e) => { setLimit(parseInt(e.target.value)); load({ page: 1, limit: parseInt(e.target.value) }); }} className="border px-2 py-1">
-          <option value={5}>5</option>
-          <option value={10}>10</option>
-          <option value={25}>25</option>
-          <option value={50}>50</option>
-        </select>
-        <button className="px-3 py-1 bg-blue-600 text-white rounded" type="submit">Search</button>
-      </form>
+      <Paper elevation={0} sx={ADMIN_CARD_SX}>
+        <Box sx={ADMIN_FILTER_BAR_SX}>
+          <Stack {...ADMIN_FILTER_LAYOUT_PROPS}>
+            <TextField
+              size="small"
+              label="Tìm đánh giá"
+              placeholder="Nội dung, sản phẩm hoặc người viết"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              sx={{ minWidth: { lg: 248 } }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchRoundedIcon fontSize="small" sx={{ color: '#94a3b8' }} />
+                  </InputAdornment>
+                ),
+              }}
+            />
 
-      {loading ? (
-        <div>Loading...</div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full table-auto border">
-            <thead>
-              <tr className="bg-gray-100">
-                <th className="px-4 py-2">Product</th>
-                <th className="px-4 py-2">Reviewer</th>
-                <th className="px-4 py-2">Rating</th>
-                <th className="px-4 py-2">Comment</th>
-                <th className="px-4 py-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reviews.map((r) => (
-                <tr key={r._id} className="border-t">
-                  <td className="px-4 py-2">{r.product?.title || r.product?.[0]?.title || '—'}</td>
-                  <td className="px-4 py-2">{r.reviewer?.username || r.reviewer?.[0]?.username || '—'}</td>
-                  <td className="px-4 py-2">{r.rating}</td>
-                  <td className="px-4 py-2">{r.comment}</td>
-                  <td className="px-4 py-2">
-                    <button className="mr-2 px-2 py-1 bg-red-500 text-white rounded" onClick={() => handleDelete(r._id)}>Delete</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap alignItems="center">
+              <TextField
+                select
+                size="small"
+                label="Phân loại"
+                value={typeFilter}
+                onChange={(e) => {
+                  setTypeFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                sx={{ minWidth: 165 }}
+              >
+                <MenuItem value="all">Tất cả bình luận</MenuItem>
+                <MenuItem value="review">Đánh giá của khách</MenuItem>
+                <MenuItem value="reply">Phản hồi từ Người bán</MenuItem>
+              </TextField>
 
-          <div className="flex items-center justify-between mt-4">
-            <div>Page {page} / {totalPages}</div>
-            <div className="flex gap-2">
-              <button disabled={page <= 1} onClick={() => load({ page: page - 1 })} className="px-3 py-1 border rounded">Prev</button>
-              <button disabled={page >= totalPages} onClick={() => load({ page: page + 1 })} className="px-3 py-1 border rounded">Next</button>
-            </div>
-          </div>
+              <TextField
+                select
+                size="small"
+                label="Mức sao"
+                value={ratingFilter}
+                onChange={(e) => {
+                  setRatingFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                sx={{ minWidth: 145 }}
+              >
+                <MenuItem value="all">Mọi mức sao</MenuItem>
+                <MenuItem value="5">5 Sao (★★★★★)</MenuItem>
+                <MenuItem value="4">4 Sao (★★★★)</MenuItem>
+                <MenuItem value="3">3 Sao (★★★)</MenuItem>
+                <MenuItem value="2">2 Sao (★★)</MenuItem>
+                <MenuItem value="1">1 Sao (★)</MenuItem>
+              </TextField>
 
-          {reviews.length === 0 && <div className="mt-4">No reviews</div>}
-        </div>
-      )}
-    </div>
+              {hasActiveFilters && (
+                <Button
+                  size="small"
+                  color="inherit"
+                  startIcon={<FilterAltOffOutlinedIcon />}
+                  onClick={handleResetFilters}
+                  sx={{ color: '#64748b' }}
+                >
+                  Xóa lọc
+                </Button>
+              )}
+            </Stack>
+          </Stack>
+        </Box>
+
+        <TableContainer role="region" aria-label="Bảng đánh giá" tabIndex={0}>
+          <Table>
+            <TableHead sx={ADMIN_TABLE_HEAD_SX}>
+              <TableRow>
+                <TableCell>Sản phẩm</TableCell>
+                <TableCell>Người gửi</TableCell>
+                <TableCell align="center">Đánh giá / Loại</TableCell>
+                <TableCell>Nội dung bình luận</TableCell>
+                <TableCell>Thời gian</TableCell>
+                {!isReadOnlyRole && <TableCell align="right">Thao tác</TableCell>}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {loading ? (
+                <TableSkeletonRows rows={5} columns={isReadOnlyRole ? 5 : 6} />
+              ) : reviews.length === 0 ? (
+                <EmptyStateRow
+                  colSpan={isReadOnlyRole ? 5 : 6}
+                  title="Không tìm thấy đánh giá nào"
+                  onReset={hasActiveFilters ? handleResetFilters : undefined}
+                />
+              ) : (
+                reviews.map((r) => {
+                  const isReply = Boolean(r.parentId);
+                  return (
+                    <TableRow key={r._id} sx={ADMIN_TABLE_ROW_SX}>
+                      <TableCell>
+                        <Stack direction="row" spacing={1.25} alignItems="center">
+                          <Avatar
+                            variant="rounded"
+                            src={r.product?.image || ''}
+                            alt={r.product?.title}
+                            sx={{ width: 40, height: 40, bgcolor: '#f1f5f9' }}
+                          >
+                            {(r.product?.title || 'P')[0]}
+                          </Avatar>
+                          <Typography
+                            variant="body2"
+                            fontWeight={700}
+                            color="#0f172a"
+                            noWrap
+                            sx={{ maxWidth: 220 }}
+                          >
+                            {r.product?.title || 'Sản phẩm'}
+                          </Typography>
+                        </Stack>
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography variant="body2" fontWeight={600} color="#0f172a">
+                          @{r.reviewer?.username || 'Ẩn danh'}
+                        </Typography>
+                        {r.reviewer?.email && (
+                          <Typography variant="caption" color="#64748b">
+                            {r.reviewer.email}
+                          </Typography>
+                        )}
+                      </TableCell>
+
+                      <TableCell align="center">
+                        {isReply ? (
+                          <Stack
+                            direction="row"
+                            spacing={0.5}
+                            alignItems="center"
+                            justifyContent="center"
+                          >
+                            <SubdirectoryArrowRightRoundedIcon
+                              fontSize="small"
+                              sx={{ color: '#6d28d9' }}
+                            />
+                            <StatusBadge
+                              customTone="purple"
+                              customLabel="Phản hồi Seller"
+                              showDot={false}
+                            />
+                          </Stack>
+                        ) : (
+                          <Rating value={Number(r.rating || 0)} readOnly size="small" />
+                        )}
+                      </TableCell>
+
+                      <TableCell sx={{ maxWidth: 340 }}>
+                        <Typography variant="body2" color="#1e293b">
+                          {r.comment}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell sx={{ color: '#64748b', ...TABULAR_NUMS_SX }}>
+                        {formatDateVN(r.createdAt, true)}
+                      </TableCell>
+
+                      {!isReadOnlyRole && (
+                        <TableCell align="right">
+                          <Tooltip title="Xóa đánh giá vi phạm">
+                            <IconButton
+                              size="small"
+                              onClick={() => setDeleteTarget(r)}
+                              aria-label="Xóa đánh giá"
+                            >
+                              <DeleteOutlineRoundedIcon
+                                fontSize="small"
+                                sx={{ color: '#ef4444' }}
+                              />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems="center"
+          spacing={1.5}
+          sx={{ px: 3, py: 2, borderTop: '1px solid #e2e8f0', bgcolor: '#fcfcfd' }}
+        >
+          <Typography variant="caption" color="#64748b" sx={TABULAR_NUMS_SX}>
+            Hiển thị {reviews.length} trên tổng số {formatNumber(totalMatching)} đánh giá
+          </Typography>
+          <Pagination
+            count={Math.max(1, totalPages)}
+            page={currentPage}
+            onChange={(_, page) => setCurrentPage(page)}
+            color="primary"
+            size="small"
+            shape="rounded"
+          />
+        </Stack>
+      </Paper>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Gỡ bỏ đánh giá / bình luận"
+        description={`Bạn có chắc chắn muốn xóa bình luận "${deleteTarget?.comment || ''}" của @${deleteTarget?.reviewer?.username || ''}? Các phản hồi con (nếu có) cũng sẽ được dọn sạch.`}
+        confirmLabel="Xóa bình luận"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+    </Box>
   );
 }

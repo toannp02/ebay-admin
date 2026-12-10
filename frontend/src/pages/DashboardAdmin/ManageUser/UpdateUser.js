@@ -1,146 +1,184 @@
-import * as React from "react";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import TextField from "@mui/material/TextField";
-import MenuItem from "@mui/material/MenuItem";
-import Button from "@mui/material/Button";
-import axios from "axios";
-import Snackbar from "@mui/material/Snackbar";
-import Alert from "@mui/material/Alert";
+import React, { useEffect, useState } from 'react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+  MenuItem,
+  Stack,
+  Typography,
+} from '@mui/material';
+import adminApi from '../../../services/adminApi';
+import { toast } from 'react-toastify';
 
-export default function UpdateUser({
-  targetUser,
-  onUpdated,
-  open,
-  handleClose,
-}) {
-  const [username, setUsername] = React.useState(targetUser?.username || "");
-  const [email, setEmail] = React.useState(targetUser?.email || "");
-  const [role, setRole] = React.useState(targetUser?.role || "");
-  const [action, setAction] = React.useState(targetUser?.action || "");
-  const [snackbar, setSnackbar] = React.useState({
-    open: false,
-    msg: "",
-    severity: "success",
+const ROLE_OPTIONS = [
+  { value: 'buyer', label: 'Người mua (Buyer)' },
+  { value: 'seller', label: 'Người bán (Seller)' },
+  { value: 'support', label: 'Chăm sóc khách hàng (Support)' },
+  { value: 'finance', label: 'Tài chính (Finance)' },
+  { value: 'monitor', label: 'Giám sát chỉ xem (Monitor)' },
+  { value: 'admin', label: 'Quản trị viên (Admin)' },
+];
+
+export default function UpdateUser({ open, user, onClose, onUpdated, canAssignStaffRoles = false }) {
+  const [form, setForm] = useState({
+    username: '',
+    fullname: '',
+    email: '',
+    role: 'buyer',
+    action: 'unlock',
+    accountStatus: 'approved',
   });
+  const [saving, setSaving] = useState(false);
 
-  React.useEffect(() => {
-    setUsername(targetUser?.username || "");
-    setEmail(targetUser?.email || "");
-    setRole(targetUser?.role || "");
-    setAction(targetUser?.action || "");
-  }, [targetUser, open]);
-
-  const handleUpdateUser = async (e) => {
-    e.preventDefault();
-    try {
-      const reqBody = { username, email, role, action };
-      const response = await axios.put(
-        `http://localhost:9999/api/admin/users/${targetUser._id}`,
-        reqBody,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-          },
-        }
-      );
-      if (response.status === 200) {
-        setSnackbar({
-          open: true,
-          msg: "Update successful!",
-          severity: "success",
-        });
-        onUpdated(true);
-      }
-      handleClose();
-    } catch (error) {
-      console.error("Update error:", error);
-      setSnackbar({
-        open: true,
-        msg: error?.response?.data?.message || "An error occurred!",
-        severity: "error",
+  useEffect(() => {
+    if (user) {
+      setForm({
+        username: user.username || '',
+        fullname: user.fullname || '',
+        email: user.email || '',
+        role: user.role || 'buyer',
+        action: user.action || 'unlock',
+        accountStatus: user.accountStatus || 'approved',
       });
+    }
+  }, [user]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!user?._id) return;
+    if (!form.username.trim() || !form.email.trim()) {
+      toast.warning('Username và Email không được để trống');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const res = await adminApi.updateUser(user._id, form);
+      if (res.data?.success) {
+        toast.success('Đã cập nhật thông tin người dùng');
+        if (onUpdated) onUpdated(res.data.data);
+        if (onClose) onClose();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Lỗi khi cập nhật người dùng');
+    } finally {
+      setSaving(false);
     }
   };
 
+  const availableRoles = canAssignStaffRoles
+    ? ROLE_OPTIONS
+    : ROLE_OPTIONS.filter((r) => ['buyer', 'seller'].includes(r.value) || r.value === form.role);
+
   return (
-    <>
-      <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700, fontSize: 22, color: "#1976d2" }}>
-          Update User
+    <Dialog
+      open={Boolean(open && user)}
+      onClose={saving ? undefined : onClose}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{ sx: { borderRadius: 3 } }}
+    >
+      <form onSubmit={handleSubmit}>
+        <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+          Chỉnh sửa tài khoản người dùng
+          <Typography variant="body2" color="#64748b">
+            Cập nhật hồ sơ, vai trò và trạng thái truy cập cho @{user?.username}
+          </Typography>
         </DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            To update user details, please fill out the information below and
-            submit a request:
-          </DialogContentText>
-          <form onSubmit={handleUpdateUser} sx={{ mt: 0 }}>
+
+        <DialogContent dividers sx={{ py: 2.5 }}>
+          <Stack spacing={2.25}>
             <TextField
-              label="User Name"
-              variant="outlined"
-              fullWidth
+              label="Tên đăng nhập (Username)"
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
               required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              sx={{ mb: 2 }}
+              fullWidth
+              size="small"
             />
             <TextField
-              label="Email"
-              variant="outlined"
+              label="Họ và tên"
+              value={form.fullname}
+              onChange={(e) => setForm({ ...form, fullname: e.target.value })}
               fullWidth
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              sx={{ mb: 2 }}
+              size="small"
             />
             <TextField
-              select
-              label="Role"
-              variant="outlined"
-              fullWidth
+              label="Địa chỉ Email"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
               required
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              sx={{ mb: 2 }}
-            >
-              <MenuItem value="buyer">Buyer</MenuItem>
-              <MenuItem value="seller">Seller</MenuItem>
-              <MenuItem value="admin">Admin</MenuItem>
-            </TextField>
+              fullWidth
+              size="small"
+            />
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                select
+                label="Vai trò hệ thống"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                fullWidth
+                size="small"
+              >
+                {availableRoles.map((opt) => (
+                  <MenuItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <TextField
+                select
+                label="Trạng thái khóa"
+                value={form.action}
+                onChange={(e) => setForm({ ...form, action: e.target.value })}
+                fullWidth
+                size="small"
+              >
+                <MenuItem value="unlock">Hoạt động (Mở khóa)</MenuItem>
+                <MenuItem value="lock">Tạm khóa tài khoản</MenuItem>
+              </TextField>
+            </Stack>
+
             <TextField
               select
-              label="Action"
-              variant="outlined"
+              label="Trạng thái xét duyệt"
+              value={form.accountStatus}
+              onChange={(e) => setForm({ ...form, accountStatus: e.target.value })}
               fullWidth
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
-              sx={{ mb: 2 }}
+              size="small"
             >
-              <MenuItem value="lock">Lock</MenuItem>
-              <MenuItem value="unlock">Unlock</MenuItem>
+              <MenuItem value="approved">Đã duyệt (Approved)</MenuItem>
+              <MenuItem value="pending">Chờ duyệt (Pending)</MenuItem>
+              <MenuItem value="rejected">Từ chối (Rejected)</MenuItem>
             </TextField>
-            <DialogActions sx={{ mt: 2, px: 0 }}>
-              <Button onClick={handleClose} variant="text" color="secondary">
-                Cancel
-              </Button>
-              <Button type="submit" variant="contained" color="primary">
-                Save
-              </Button>
-            </DialogActions>
-          </form>
+          </Stack>
         </DialogContent>
-      </Dialog>
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={2500}
-        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-        anchorOrigin={{ vertical: "top", horizontal: "center" }}
-      >
-        <Alert severity={snackbar.severity}>{snackbar.msg}</Alert>
-      </Snackbar>
-    </>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button
+            onClick={onClose}
+            disabled={saving}
+            variant="outlined"
+            color="inherit"
+            sx={{ borderRadius: 2 }}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            disabled={saving}
+            variant="contained"
+            sx={{ borderRadius: 2, px: 3 }}
+          >
+            {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }

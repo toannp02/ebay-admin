@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { FaPlus, FaArrowLeft } from 'react-icons/fa';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useOutletContext } from 'react-router-dom';
 
 import ConversationList from '../../components/chat-component/ConversationList';
 import MessageList from '../../components/chat-component/MessageList';
@@ -27,8 +27,17 @@ import {
 const Chat = () => {
   const dispatch = useDispatch();
   const location = useLocation();
+  const outletCtx = useOutletContext();
+  const handleSetDashboardTitle = outletCtx?.handleSetDashboardTitle;
+  const isAdminEmbedded = Boolean(handleSetDashboardTitle);
   const { conversations, activeConversation, messages, loading } = useSelector(state => state.chat);
   const user = useSelector(state => state.auth.user);
+
+  useEffect(() => {
+    if (handleSetDashboardTitle) {
+      handleSetDashboardTitle('Hỗ trợ khách hàng (Live Chat)');
+    }
+  }, [handleSetDashboardTitle]);
   
   const [showNewChat, setShowNewChat] = useState(false);
   const [socket, setSocket] = useState(null);
@@ -83,8 +92,9 @@ const Chat = () => {
     
     // Mark unread messages as read
     const conversationMessages = messages[activeConversation] || [];
+    const currentUserId = user?.id || user?._id;
     const unreadMessages = conversationMessages
-      .filter(msg => !msg.read && msg.sender !== user.id)
+      .filter(msg => !msg.read && (msg.sender?._id || msg.sender) !== currentUserId)
       .map(msg => msg._id);
     
     if (unreadMessages.length > 0) {
@@ -111,7 +121,7 @@ const Chat = () => {
     
     // Find the conversation
     const conversation = conversations.find(c => c._id === activeConversation);
-    if (!conversation) return;
+    if (!conversation || !conversation.participant?._id) return;
     
     const messageData = {
       content: content.trim(),
@@ -146,7 +156,13 @@ const Chat = () => {
   };
   
   return (
-    <div className="max-w-6xl mx-auto my-8 h-[calc(100vh-200px)] bg-white rounded-lg shadow-lg overflow-hidden">
+    <div
+      className={
+        isAdminEmbedded
+          ? 'w-full h-[calc(100vh-150px)] bg-white rounded-xl border border-slate-200 overflow-hidden'
+          : 'max-w-6xl mx-auto my-8 h-[calc(100vh-200px)] bg-white rounded-lg shadow-lg overflow-hidden'
+      }
+    >
       <div className="flex h-full">
         {/* Left sidebar - Conversations list */}
         {(!isMobile || showConversations) && (

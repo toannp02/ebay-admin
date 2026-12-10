@@ -1,12 +1,17 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { jwtDecode } from 'jwt-decode';
 
-// Sửa: Đảm bảo luôn trả về object hợp lệ
 const getInitialState = () => {
   try {
-    const token = localStorage.getItem('token');
+    const token =
+      localStorage.getItem('accessToken') || localStorage.getItem('token');
     if (token) {
-  const decoded = jwtDecode(token);
+      const decoded = jwtDecode(token);
+      if (decoded.exp && decoded.exp * 1000 < Date.now()) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('accessToken');
+        return { user: null, token: null, isAuthenticated: false };
+      }
       return {
         user: {
           id: decoded.id,
@@ -14,18 +19,19 @@ const getInitialState = () => {
           role: decoded.role,
         },
         token,
-        isAuthenticated: true
+        isAuthenticated: true,
       };
     }
   } catch (error) {
-    console.error("Lỗi giải mã token:", error);
+    console.error('Lỗi giải mã token:', error);
+    localStorage.removeItem('token');
+    localStorage.removeItem('accessToken');
   }
-  
-  // Trả về state mặc định nếu có lỗi
+
   return {
     user: null,
     token: null,
-    isAuthenticated: false
+    isAuthenticated: false,
   };
 };
 
@@ -37,9 +43,11 @@ const authSlice = createSlice({
       const { user, token } = action.payload;
       state.user = user;
       state.token = token;
-      state.isAuthenticated = true;
-      localStorage.setItem('token', token);
-      localStorage.setItem('accessToken', token);
+      state.isAuthenticated = Boolean(token);
+      if (token) {
+        localStorage.setItem('token', token);
+        localStorage.setItem('accessToken', token);
+      }
     },
     logout: (state) => {
       state.user = null;
@@ -47,8 +55,9 @@ const authSlice = createSlice({
       state.isAuthenticated = false;
       localStorage.removeItem('token');
       localStorage.removeItem('accessToken');
-    }
-  }
+      localStorage.removeItem('persist:root');
+    },
+  },
 });
 
 export const { setCredentials, logout } = authSlice.actions;

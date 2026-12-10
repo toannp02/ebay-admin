@@ -155,7 +155,7 @@ const Cart = () => {
     return (
       <Container maxWidth="lg" sx={{ py: 6 }}>
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
-          <CircularProgress sx={{ color: '#0F52BA' }} />
+          <CircularProgress sx={{ color: 'var(--shopii-primary)' }} />
         </Box>
       </Container>
     );
@@ -182,23 +182,7 @@ const Cart = () => {
           variant="h4" 
           component="h1" 
           gutterBottom 
-          sx={{ 
-            fontWeight: 700,
-            color: '#0F52BA',
-            position: 'relative',
-            pb: 2,
-            mb: 4,
-            '&:after': {
-              content: '""',
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              width: '60px',
-              height: '4px',
-              backgroundColor: '#0F52BA',
-              borderRadius: '2px'
-            }
-          }}
+          sx={{ fontWeight: 700, letterSpacing: '-0.02em', fontSize: { xs: '1.75rem', sm: '2.125rem' } }}
         >
           <ShoppingCartIcon sx={{ mr: 1, verticalAlign: 'middle' }} />
           Shopping Cart
@@ -213,7 +197,7 @@ const Cart = () => {
                   p: 3, 
                   borderRadius: 2,
                   mb: { xs: 3, md: 0 },
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
+                  border: '1px solid var(--shopii-line)', boxShadow: 'none'
                 }}
               >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
@@ -221,7 +205,7 @@ const Cart = () => {
                     <Checkbox
                       checked={selectAll}
                       onChange={() => setSelectAll(!selectAll)}
-                      sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }}
+                      sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }}
                     />
                     <Typography variant="body1" fontWeight={500}>
                       Select All ({cartItems.length} items)
@@ -258,7 +242,7 @@ const Cart = () => {
                         <Checkbox
                           checked={selectedItems.includes(item.productId._id)}
                           onChange={() => toggleItemSelection(item.productId._id)}
-                          sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }}
+                          sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }}
                         />
                       </Box>
                       
@@ -350,7 +334,7 @@ const Cart = () => {
                             </IconButton>
                           </Box>
                           
-                          <Typography variant="subtitle1" fontWeight={600} color="#0F52BA">
+                          <Typography variant="subtitle1" fontWeight={600} color="var(--shopii-primary)">
                             ${(item.quantity * (item.productId?.price || 0)).toFixed(2)}
                           </Typography>
                         </Box>
@@ -396,7 +380,7 @@ const Cart = () => {
                   borderRadius: 2,
                   position: 'sticky',
                   top: 24,
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
+                  border: '1px solid var(--shopii-line)', boxShadow: 'none'
                 }}
               >
                 <Typography variant="h5" fontWeight={600} mb={3}>
@@ -420,7 +404,7 @@ const Cart = () => {
                   
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="h6" fontWeight={600}>Total:</Typography>
-                    <Typography variant="h6" fontWeight={700} color="#0F52BA">
+                    <Typography variant="h6" fontWeight={700} color="var(--shopii-primary)">
                       ${totalAmt.toFixed(2)}
                     </Typography>
                   </Box>
@@ -435,9 +419,9 @@ const Cart = () => {
                   disabled={selectedItems.length === 0}
                   sx={{ 
                     py: 1.5,
-                    backgroundColor: '#0F52BA',
+                    backgroundColor: 'var(--shopii-primary)',
                     '&:hover': {
-                      backgroundColor: '#0A3C8A',
+                      backgroundColor: 'var(--shopii-primary-dark)',
                     },
                     fontWeight: 600
                   }}
@@ -450,9 +434,9 @@ const Cart = () => {
                     <Button
                       startIcon={<ShoppingBagIcon />}
                       sx={{ 
-                        color: '#0F52BA',
+                        color: 'var(--shopii-primary)',
                         '&:hover': {
-                          backgroundColor: 'rgba(15, 82, 186, 0.04)',
+                          backgroundColor: 'var(--shopii-tint)',
                         }
                       }}
                     >
@@ -470,7 +454,7 @@ const Cart = () => {
               p: 6, 
               textAlign: 'center',
               borderRadius: 2,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
+              border: '1px solid var(--shopii-line)', boxShadow: 'none'
             }}
           >
             <motion.div
@@ -482,7 +466,7 @@ const Cart = () => {
                 damping: 15
               }}
             >
-              <ShoppingCartIcon sx={{ fontSize: 80, color: '#0F52BA', opacity: 0.3, mb: 2 }} />
+              <ShoppingCartIcon sx={{ fontSize: 80, color: 'var(--shopii-primary)', opacity: 0.3, mb: 2 }} />
               
               <Typography variant="h5" fontWeight={600} gutterBottom>
                 Your Cart is Empty
@@ -500,9 +484,9 @@ const Cart = () => {
                 sx={{ 
                   px: 4,
                   py: 1.2,
-                  backgroundColor: '#0F52BA',
+                  backgroundColor: 'var(--shopii-primary)',
                   '&:hover': {
-                    backgroundColor: '#0A3C8A',
+                    backgroundColor: 'var(--shopii-primary-dark)',
                   }
                 }}
               >

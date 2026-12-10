@@ -12,6 +12,8 @@ const storeSchema = new Schema(
     storeName: { type: String, required: true },
     description: { type: String },
     bannerImageURL: { type: String },
+    address: { type: String, default: "" },
+    contactInfo: { type: String, default: "" },
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],

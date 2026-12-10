@@ -1,4 +1,4 @@
-import * as React from "react";
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -7,373 +7,267 @@ import {
   Button,
   Typography,
   Box,
-  Divider,
-  Chip,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  CircularProgress,
   Grid,
-  Card,
-  CardContent,
-  Alert,
-} from "@mui/material";
-import axios from "axios";
-import CloseIcon from "@mui/icons-material/Close";
+  Stack,
+  Divider,
+  Avatar,
+  CircularProgress,
+  Paper,
+} from '@mui/material';
+import LocalShippingRoundedIcon from '@mui/icons-material/LocalShippingRounded';
+import PaymentRoundedIcon from '@mui/icons-material/PaymentRounded';
+import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import adminApi from '../../../services/adminApi';
+import {
+  StatusBadge,
+  TABULAR_NUMS_SX,
+  formatCurrencyUSD,
+  formatDateVN,
+} from '../shared/AdminComponents';
 
-// Component to display order status
-const OrderStatusChip = ({ status }) => {
-  const statusMap = {
-    pending: { color: "warning", label: "Chờ Xử Lý" },
-    processing: { color: "info", label: "Đang Xử Lý" },
-    shipping: { color: "primary", label: "Đang Giao Hàng" },
-    shipped: { color: "success", label: "Đã Giao" },
-    "failed to ship": { color: "error", label: "Giao Hàng Thất Bại" },
-    rejected: { color: "error", label: "Từ Chối" },
-  };
+export default function OrderDetailDialog({ open, orderId, initialOrder, onClose }) {
+  const [order, setOrder] = useState(initialOrder || null);
+  const [loading, setLoading] = useState(false);
 
-  const statusInfo = statusMap[status] || { color: "default", label: status };
-
-  return (
-    <Chip
-      label={statusInfo.label}
-      color={statusInfo.color}
-      size="small"
-      variant="outlined"
-      sx={{ fontWeight: 500 }}
-    />
-  );
-};
-
-export default function OrderDetailDialog({ open, onClose, orderId }) {
-  const [order, setOrder] = React.useState(null);
-  const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState(null);
-
-  React.useEffect(() => {
-    if (open && orderId) {
-      fetchOrderDetails();
-    } else {
-      setOrder(null);
-      setError(null);
-    }
+  useEffect(() => {
+    if (!open || !orderId) return;
+    let mounted = true;
+    const loadDetail = async () => {
+      try {
+        setLoading(true);
+        const res = await adminApi.getOrderDetails(orderId);
+        if (mounted && res.data?.success) {
+          setOrder(res.data.data);
+        }
+      } catch (err) {
+        console.error('Lỗi tải chi tiết đơn hàng:', err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    loadDetail();
+    return () => {
+      mounted = false;
+    };
   }, [open, orderId]);
 
-  const fetchOrderDetails = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await axios.get(
-        `http://localhost:9999/api/admin/orders/${orderId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-          },
-        }
-      );
-
-      if (response.data.success) {
-        setOrder(response.data.data);
-      } else {
-        setError("Không thể tải chi tiết đơn hàng");
-      }
-    } catch (err) {
-      console.error("Error fetching order details:", err);
-      setError(
-        err.response?.data?.message || "Lỗi khi tải chi tiết đơn hàng"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    const date = new Date(dateString);
-    return date.toLocaleDateString("vi-VN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(amount);
-  };
+  const addr = order?.addressId;
+  const buyer = order?.buyerId;
+  const payment = order?.payment;
+  const items = order?.items || [];
 
   return (
     <Dialog
-      open={open}
+      open={Boolean(open && orderId)}
       onClose={onClose}
-      maxWidth="lg"
+      maxWidth="md"
       fullWidth
-      PaperProps={{
-        sx: { borderRadius: 2 },
-      }}
+      PaperProps={{ sx: { borderRadius: 3 } }}
     >
-      <DialogTitle>
-        <Box display="flex" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6" fontWeight="bold">
-            Chi Tiết Đơn Hàng
-          </Typography>
-          <Button onClick={onClose} size="small" sx={{ minWidth: "auto" }}>
-            <CloseIcon />
-          </Button>
-        </Box>
-      </DialogTitle>
-      <DialogContent dividers>
-        {loading ? (
-          <Box display="flex" justifyContent="center" alignItems="center" py={4}>
-            <CircularProgress />
-          </Box>
-        ) : error ? (
-          <Alert severity="error">{error}</Alert>
-        ) : order ? (
+      <DialogTitle sx={{ pb: 1.5 }}>
+        <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Box>
-            {/* Order Info */}
-            <Grid container spacing={3} sx={{ mb: 3 }}>
-              <Grid item xs={12} md={6}>
-                <Card variant="outlined">
-                  <CardContent>
-                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                      Thông Tin Đơn Hàng
+            <Typography variant="h6" fontWeight={800}>
+              Chi tiết Đơn hàng #{String(orderId || '').slice(-8).toUpperCase()}
+            </Typography>
+            <Typography variant="caption" color="#64748b">
+              Mã đầy đủ: {orderId} • Ngày đặt: {formatDateVN(order?.orderDate, true)}
+            </Typography>
+          </Box>
+          {order?.status && <StatusBadge status={order.status} />}
+        </Stack>
+      </DialogTitle>
+
+      <DialogContent dividers sx={{ bgcolor: '#f8fafc', py: 2.5 }}>
+        {loading && !order ? (
+          <Box sx={{ py: 6, textAlign: 'center' }}>
+            <CircularProgress size={34} />
+          </Box>
+        ) : !order ? (
+          <Typography align="center" color="#64748b" sx={{ py: 4 }}>
+            Không tìm thấy thông tin đơn hàng.
+          </Typography>
+        ) : (
+          <Stack spacing={2.5}>
+            {/* Buyer, Shipping Address & Payment Info */}
+            <Grid container spacing={2}>
+              <Grid item xs={12} md={4}>
+                <Paper
+                  elevation={0}
+                  sx={{ p: 2, borderRadius: 2.5, border: '1px solid #e2e8f0', height: '100%' }}
+                >
+                  <Stack direction="row" spacing={1} alignItems="center" mb={1.25}>
+                    <PersonRoundedIcon fontSize="small" sx={{ color: '#2563eb' }} />
+                    <Typography variant="subtitle2" fontWeight={700}>
+                      Thông tin Người mua
                     </Typography>
-                    <Divider sx={{ my: 1 }} />
-                    <Box sx={{ mt: 2 }}>
-                      <Typography variant="body2" gutterBottom>
-                        <strong>Mã Đơn Hàng:</strong>{" "}
-                        <span style={{ fontFamily: "monospace" }}>
-                          {order._id}
-                        </span>
-                      </Typography>
-                      <Typography variant="body2" gutterBottom>
-                        <strong>Ngày Đặt:</strong> {formatDate(order.orderDate || order.createdAt)}
-                      </Typography>
-                      <Typography variant="body2" gutterBottom>
-                        <strong>Trạng Thái:</strong>{" "}
-                        <OrderStatusChip status={order.status} />
-                      </Typography>
-                      <Typography variant="body2" gutterBottom>
-                        <strong>Tổng Tiền:</strong>{" "}
-                        <span style={{ color: "#1976d2", fontWeight: "bold" }}>
-                          {formatCurrency(order.totalPrice || 0)}
-                        </span>
-                      </Typography>
-                    </Box>
-                  </CardContent>
-                </Card>
+                  </Stack>
+                  <Typography variant="body2" fontWeight={700} color="#0f172a">
+                    {buyer?.fullname || buyer?.username || 'Khách hàng'}
+                  </Typography>
+                  <Typography variant="caption" color="#64748b" display="block">
+                    Username: @{buyer?.username || '—'}
+                  </Typography>
+                  <Typography variant="caption" color="#64748b" display="block">
+                    Email: {buyer?.email || '—'}
+                  </Typography>
+                </Paper>
               </Grid>
 
-              <Grid item xs={12} md={6}>
-                <Card variant="outlined">
-                  <CardContent>
-                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                      Thông Tin Người Mua
+              <Grid item xs={12} md={4}>
+                <Paper
+                  elevation={0}
+                  sx={{ p: 2, borderRadius: 2.5, border: '1px solid #e2e8f0', height: '100%' }}
+                >
+                  <Stack direction="row" spacing={1} alignItems="center" mb={1.25}>
+                    <LocalShippingRoundedIcon fontSize="small" sx={{ color: '#8b5cf6' }} />
+                    <Typography variant="subtitle2" fontWeight={700}>
+                      Địa chỉ Giao hàng
                     </Typography>
-                    <Divider sx={{ my: 1 }} />
-                    <Box sx={{ mt: 2 }}>
-                      <Typography variant="body2" gutterBottom>
-                        <strong>Tên:</strong>{" "}
-                        {order.buyerId?.username || order.buyerId?.fullname || "N/A"}
+                  </Stack>
+                  {addr ? (
+                    <>
+                      <Typography variant="body2" fontWeight={700} color="#0f172a">
+                        {addr.fullName || buyer?.fullname || '—'} • {addr.phone || '—'}
                       </Typography>
-                      <Typography variant="body2" gutterBottom>
-                        <strong>Email:</strong> {order.buyerId?.email || "N/A"}
+                      <Typography variant="caption" color="#475569" display="block" mt={0.5}>
+                        {[addr.street, addr.city, addr.state, addr.country]
+                          .filter(Boolean)
+                          .join(', ')}
                       </Typography>
-                    </Box>
-                  </CardContent>
-                </Card>
+                    </>
+                  ) : (
+                    <Typography variant="caption" color="#64748b">
+                      Không có thông tin địa chỉ giao nhận
+                    </Typography>
+                  )}
+                </Paper>
               </Grid>
 
-              {order.addressId && (
-                <Grid item xs={12}>
-                  <Card variant="outlined">
-                    <CardContent>
-                      <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                        Địa Chỉ Giao Hàng
-                      </Typography>
-                      <Divider sx={{ my: 1 }} />
-                      <Box sx={{ mt: 2 }}>
-                        <Typography variant="body2">
-                          {order.addressId.street && `${order.addressId.street}, `}
-                          {order.addressId.ward && `${order.addressId.ward}, `}
-                          {order.addressId.district && `${order.addressId.district}, `}
-                          {order.addressId.city && `${order.addressId.city}`}
+              <Grid item xs={12} md={4}>
+                <Paper
+                  elevation={0}
+                  sx={{ p: 2, borderRadius: 2.5, border: '1px solid #e2e8f0', height: '100%' }}
+                >
+                  <Stack direction="row" spacing={1} alignItems="center" mb={1.25}>
+                    <PaymentRoundedIcon fontSize="small" sx={{ color: '#059669' }} />
+                    <Typography variant="subtitle2" fontWeight={700}>
+                      Thanh toán
+                    </Typography>
+                  </Stack>
+                  {payment ? (
+                    <Stack spacing={0.5}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center">
+                        <Typography variant="caption" color="#64748b">
+                          Phương thức:
                         </Typography>
-                      </Box>
-                    </CardContent>
-                  </Card>
-                </Grid>
-              )}
-
-              {order.payment && (
-                <Grid item xs={12}>
-                  <Card variant="outlined">
-                    <CardContent>
-                      <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                        Thông Tin Thanh Toán
-                      </Typography>
-                      <Divider sx={{ my: 1 }} />
-                      <Box sx={{ mt: 2 }}>
-                        <Typography variant="body2" gutterBottom>
-                          <strong>Phương Thức:</strong> {order.payment.method || "N/A"}
+                        <Typography variant="body2" fontWeight={700}>
+                          {payment.method}
                         </Typography>
-                        <Typography variant="body2" gutterBottom>
-                          <strong>Trạng Thái:</strong>{" "}
-                          <Chip
-                            label={order.payment.status || "N/A"}
-                            size="small"
-                            color={order.payment.status === "paid" ? "success" : "warning"}
-                          />
+                      </Stack>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center">
+                        <Typography variant="caption" color="#64748b">
+                          Trạng thái:
                         </Typography>
-                        {order.payment.transactionId && (
-                          <Typography variant="body2" gutterBottom>
-                            <strong>Mã Giao Dịch:</strong>{" "}
-                            <span style={{ fontFamily: "monospace" }}>
-                              {order.payment.transactionId}
-                            </span>
-                          </Typography>
-                        )}
-                        {order.payment.paidAt && (
-                          <Typography variant="body2" gutterBottom>
-                            <strong>Ngày Thanh Toán:</strong>{" "}
-                            {formatDate(order.payment.paidAt)}
-                          </Typography>
-                        )}
-                      </Box>
-                    </CardContent>
-                  </Card>
-                </Grid>
-              )}
+                        <StatusBadge status={payment.status} />
+                      </Stack>
+                      {payment.transactionId && (
+                        <Typography variant="caption" color="#64748b" noWrap>
+                          Mã GD: {payment.transactionId}
+                        </Typography>
+                      )}
+                    </Stack>
+                  ) : (
+                    <Typography variant="caption" color="#64748b">
+                      Chưa ghi nhận giao dịch thanh toán
+                    </Typography>
+                  )}
+                </Paper>
+              </Grid>
             </Grid>
 
-            {/* Order Items */}
-            {order.items && order.items.length > 0 && (
-              <Box>
-                <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                  Sản Phẩm Trong Đơn Hàng
+            {/* Order Items List */}
+            <Paper elevation={0} sx={{ p: 2.5, borderRadius: 2.5, border: '1px solid #e2e8f0' }}>
+              <Typography variant="subtitle2" fontWeight={700} mb={2}>
+                Danh sách Sản phẩm trong đơn ({items.length})
+              </Typography>
+
+              <Stack spacing={1.5} divider={<Divider />}>
+                {items.map((item) => {
+                  const prod = item.productId;
+                  const ship = item.shippingInfo;
+                  return (
+                    <Stack
+                      key={item._id}
+                      direction={{ xs: 'column', sm: 'row' }}
+                      justifyContent="space-between"
+                      alignItems={{ xs: 'flex-start', sm: 'center' }}
+                      spacing={1.5}
+                    >
+                      <Stack direction="row" spacing={1.5} alignItems="center">
+                        <Avatar
+                          variant="rounded"
+                          src={prod?.image || ''}
+                          alt={prod?.title}
+                          sx={{ width: 48, height: 48, bgcolor: '#f1f5f9' }}
+                        >
+                          {(prod?.title || 'P')[0]}
+                        </Avatar>
+                        <Box>
+                          <Typography variant="body2" fontWeight={700} color="#0f172a">
+                            {prod?.title || 'Sản phẩm đã ngừng kinh doanh'}
+                          </Typography>
+                          <Typography variant="caption" color="#64748b" display="block">
+                            Người bán: @{prod?.sellerId?.username || 'N/A'} • SL: {item.quantity} ×{' '}
+                            {formatCurrencyUSD(item.unitPrice)}
+                          </Typography>
+                          {ship && (
+                            <Typography variant="caption" color="#2563eb" fontWeight={600}>
+                              Vận đơn: {ship.carrier || 'ĐVVC'} — {ship.trackingNumber || 'Chưa có mã'} (
+                              {ship.status})
+                            </Typography>
+                          )}
+                        </Box>
+                      </Stack>
+
+                      <Typography
+                        variant="body2"
+                        fontWeight={800}
+                        color="#0f172a"
+                        sx={TABULAR_NUMS_SX}
+                      >
+                        {formatCurrencyUSD((item.quantity || 0) * (item.unitPrice || 0))}
+                      </Typography>
+                    </Stack>
+                  );
+                })}
+              </Stack>
+
+              <Divider sx={{ my: 2 }} />
+
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="subtitle1" fontWeight={700} color="#334155">
+                  Tổng giá trị đơn hàng
                 </Typography>
-                <TableContainer component={Paper} variant="outlined" sx={{ mt: 2 }}>
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>
-                          <Typography variant="subtitle2" fontWeight="bold">
-                            Sản Phẩm
-                          </Typography>
-                        </TableCell>
-                        <TableCell>
-                          <Typography variant="subtitle2" fontWeight="bold">
-                            Người Bán
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="right">
-                          <Typography variant="subtitle2" fontWeight="bold">
-                            Đơn Giá
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="right">
-                          <Typography variant="subtitle2" fontWeight="bold">
-                            Số Lượng
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="right">
-                          <Typography variant="subtitle2" fontWeight="bold">
-                            Thành Tiền
-                          </Typography>
-                        </TableCell>
-                        <TableCell>
-                          <Typography variant="subtitle2" fontWeight="bold">
-                            Trạng Thái Vận Chuyển
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {order.items.map((item) => (
-                        <TableRow key={item._id} hover>
-                          <TableCell>
-                            <Box display="flex" alignItems="center" gap={2}>
-                              {item.productId?.image && (
-                                <img
-                                  src={item.productId.image}
-                                  alt={item.productId?.title}
-                                  style={{
-                                    width: 50,
-                                    height: 50,
-                                    objectFit: "cover",
-                                    borderRadius: 4,
-                                  }}
-                                />
-                              )}
-                              <Typography variant="body2">
-                                {item.productId?.title || "N/A"}
-                              </Typography>
-                            </Box>
-                          </TableCell>
-                          <TableCell>
-                            <Typography variant="body2">
-                              {item.productId?.sellerId?.username ||
-                                item.productId?.sellerId?.email ||
-                                "N/A"}
-                            </Typography>
-                          </TableCell>
-                          <TableCell align="right">
-                            <Typography variant="body2">
-                              {formatCurrency(item.unitPrice || 0)}
-                            </Typography>
-                          </TableCell>
-                          <TableCell align="right">
-                            <Typography variant="body2">{item.quantity || 0}</Typography>
-                          </TableCell>
-                          <TableCell align="right">
-                            <Typography variant="body2" fontWeight="medium">
-                              {formatCurrency((item.unitPrice || 0) * (item.quantity || 0))}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            {item.shippingInfo ? (
-                              <Chip
-                                label={item.shippingInfo.status || "N/A"}
-                                size="small"
-                                color={
-                                  item.shippingInfo.status === "delivered"
-                                    ? "success"
-                                    : item.shippingInfo.status === "shipping"
-                                    ? "primary"
-                                    : "default"
-                                }
-                              />
-                            ) : (
-                              <Typography variant="body2" color="text.secondary">
-                                Chưa có thông tin
-                              </Typography>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </Box>
-            )}
-          </Box>
-        ) : null}
+                <Typography
+                  variant="h6"
+                  fontWeight={800}
+                  color="#047857"
+                  sx={TABULAR_NUMS_SX}
+                >
+                  {formatCurrencyUSD(order.totalPrice)}
+                </Typography>
+              </Stack>
+            </Paper>
+          </Stack>
+        )}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="contained">
+
+      <DialogActions sx={{ px: 3, py: 2 }}>
+        <Button onClick={onClose} variant="contained" sx={{ borderRadius: 2, px: 3 }}>
           Đóng
         </Button>
       </DialogActions>
     </Dialog>
   );
 }
-

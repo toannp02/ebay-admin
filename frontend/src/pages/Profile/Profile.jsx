@@ -232,12 +232,12 @@ const Profile = () => {
     : (user.avatarURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.fullname || user.username || 'User')}`);
 
   return (
-    <Container maxWidth="md" sx={{ p: { xs: 2, md: 3 } }}>
-      <Card elevation={3} sx={{ borderRadius: 4, overflow: 'hidden', mt: { xs: 4, md: 6 } }}>
+    <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
+      <Card variant="outlined" sx={{ borderColor: 'divider', borderRadius: 1.5, overflow: 'hidden' }}>
         <Box 
           sx={{ 
-            bgcolor: 'primary.main', 
-            height: 100, 
+            bgcolor: 'var(--shopii-tint)',
+            height: 84,
             width: '100%',
             position: 'relative'
           }} 
@@ -487,4 +487,4 @@ const Profile = () => {
   );
 };
 
-export default Profile; 
+export default Profile;

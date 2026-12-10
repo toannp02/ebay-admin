@@ -1,163 +1,182 @@
-// UpdateStore.js
-import * as React from "react";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import TextField from "@mui/material/TextField";
-import MenuItem from "@mui/material/MenuItem";
-import Button from "@mui/material/Button";
-import axios from "axios";
-import Snackbar from "@mui/material/Snackbar";
-import Alert from "@mui/material/Alert";
+import React, { useEffect, useState } from 'react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+  MenuItem,
+  Stack,
+  Typography,
+  Box,
+} from '@mui/material';
+import adminApi from '../../../services/adminApi';
+import { toast } from 'react-toastify';
 
-export default function UpdateStore({
-  targetStore,
-  onUpdated,
-  open,
-  handleClose,
-}) {
-  const [storeName, setStoreName] = React.useState(
-    targetStore?.storeName || ""
-  );
-  const [description, setDescription] = React.useState(
-    targetStore?.description || ""
-  );
-  const [bannerImageURL, setBannerImageURL] = React.useState(
-    targetStore?.bannerImageURL || ""
-  );
-  const [status, setStatus] = React.useState(targetStore?.status || "");
-  const [snackbar, setSnackbar] = React.useState({
-    open: false,
-    msg: "",
-    severity: "success",
+export default function UpdateStore({ open, store, onClose, onUpdated }) {
+  const [form, setForm] = useState({
+    storeName: '',
+    description: '',
+    bannerImageURL: '',
+    address: '',
+    contactInfo: '',
+    status: 'pending',
   });
+  const [saving, setSaving] = useState(false);
 
-  React.useEffect(() => {
-    setStoreName(targetStore?.storeName || "");
-    setDescription(targetStore?.description || "");
-    setBannerImageURL(targetStore?.bannerImageURL || "");
-    setStatus(targetStore?.status || "");
-  }, [targetStore, open]);
+  useEffect(() => {
+    if (store) {
+      setForm({
+        storeName: store.storeName || '',
+        description: store.description || '',
+        bannerImageURL: store.bannerImageURL || '',
+        address: store.address || '',
+        contactInfo: store.contactInfo || '',
+        status: store.status || 'pending',
+      });
+    }
+  }, [store]);
 
-  const handleUpdateStore = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!store?._id) return;
+    if (!form.storeName.trim()) {
+      toast.warning('Tên cửa hàng không được để trống');
+      return;
+    }
+
     try {
-      const reqBody = { storeName, description, bannerImageURL, status };
-      const { data } = await axios.put(
-        `http://localhost:9999/api/admin/stores/${targetStore._id}/status`, // Chỉ cập nhật status qua endpoint /status
-        { status }, // Chỉ gửi status để cập nhật trạng thái
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-          },
-        }
-      );
-      // Nếu cần cập nhật các trường khác, gửi thêm request tới endpoint chính
-      if (
-        storeName !== targetStore.storeName ||
-        description !== targetStore.description ||
-        bannerImageURL !== targetStore.bannerImageURL
-      ) {
-        await axios.put(
-          `http://localhost:9999/api/admin/stores/${targetStore._id}`,
-          { storeName, description, bannerImageURL },
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-            },
-          }
-        );
+      setSaving(true);
+      const res = await adminApi.updateStore(store._id, form);
+      if (res.data?.success) {
+        toast.success('Đã cập nhật thông tin cửa hàng thành công');
+        if (onUpdated) onUpdated(res.data.data);
+        if (onClose) onClose();
       }
-      setSnackbar({
-        open: true,
-        msg: "Cập nhật thành công!",
-        severity: "success",
-      });
-      if (onUpdated) onUpdated();
-      handleClose();
-    } catch (error) {
-      setSnackbar({
-        open: true,
-        msg: error?.response?.data?.message || "Có lỗi xảy ra!",
-        severity: "error",
-      });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Lỗi khi cập nhật cửa hàng');
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <>
-      <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700, fontSize: 22, color: "#1976d2" }}>
-          Update Store
+    <Dialog
+      open={Boolean(open && store)}
+      onClose={saving ? undefined : onClose}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{ sx: { borderRadius: 3 } }}
+    >
+      <form onSubmit={handleSubmit}>
+        <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+          Chỉnh sửa thông tin Cửa hàng
+          <Typography variant="body2" color="#64748b">
+            Chủ sở hữu: @{store?.sellerId?.username || 'N/A'} ({store?.sellerId?.email || '—'})
+          </Typography>
         </DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            To update store details, please fill out the information below and
-            submit a request:
-          </DialogContentText>
-          <form onSubmit={handleUpdateStore} sx={{ mt: 0 }}>
+
+        <DialogContent dividers sx={{ py: 2.5 }}>
+          <Stack spacing={2.25}>
             <TextField
-              label="Store Name"
-              variant="outlined"
-              fullWidth
+              label="Tên cửa hàng"
               required
-              value={storeName}
-              onChange={(e) => setStoreName(e.target.value)}
-              sx={{ mb: 2 }}
-            />
-            <TextField
-              label="Description"
-              variant="outlined"
               fullWidth
-              multiline
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              sx={{ mb: 2 }}
+              size="small"
+              value={form.storeName}
+              onChange={(e) => setForm({ ...form, storeName: e.target.value })}
             />
-            <TextField
-              label="Banner Image URL"
-              variant="outlined"
-              fullWidth
-              value={bannerImageURL}
-              onChange={(e) => setBannerImageURL(e.target.value)}
-              sx={{ mb: 2 }}
-            />
+
             <TextField
               select
-              label="Status"
-              variant="outlined"
+              label="Trạng thái kiểm duyệt"
               fullWidth
-              required
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              sx={{ mb: 2 }}
+              size="small"
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
             >
-              <MenuItem value="pending">Pending</MenuItem>
-              <MenuItem value="approved">Approved</MenuItem>
-              <MenuItem value="rejected">Rejected</MenuItem>
+              <MenuItem value="approved">Đã duyệt hoạt động (Approved)</MenuItem>
+              <MenuItem value="pending">Chờ duyệt (Pending)</MenuItem>
+              <MenuItem value="rejected">Từ chối / Tạm ngưng (Rejected)</MenuItem>
             </TextField>
-            <DialogActions sx={{ mt: 2, px: 0 }}>
-              <Button onClick={handleClose} variant="text" color="secondary">
-                Cancel
-              </Button>
-              <Button type="submit" variant="contained" color="primary">
-                Save
-              </Button>
-            </DialogActions>
-          </form>
+
+            <TextField
+              label="Mô tả cửa hàng"
+              multiline
+              rows={3}
+              fullWidth
+              size="small"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+
+            <TextField
+              label="URL Ảnh bìa (Banner)"
+              placeholder="https://example.com/banner.jpg"
+              fullWidth
+              size="small"
+              value={form.bannerImageURL}
+              onChange={(e) => setForm({ ...form, bannerImageURL: e.target.value })}
+            />
+
+            {form.bannerImageURL && (
+              <Box
+                component="img"
+                src={form.bannerImageURL}
+                alt="Banner preview"
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+                sx={{
+                  width: '100%',
+                  height: 110,
+                  objectFit: 'cover',
+                  borderRadius: 2,
+                  border: '1px solid #e2e8f0',
+                }}
+              />
+            )}
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label="Địa chỉ kho / cửa hàng"
+                fullWidth
+                size="small"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+              />
+              <TextField
+                label="Thông tin liên hệ"
+                fullWidth
+                size="small"
+                value={form.contactInfo}
+                onChange={(e) => setForm({ ...form, contactInfo: e.target.value })}
+              />
+            </Stack>
+          </Stack>
         </DialogContent>
-      </Dialog>
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={2500}
-        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-        anchorOrigin={{ vertical: "top", horizontal: "center" }}
-      >
-        <Alert severity={snackbar.severity}>{snackbar.msg}</Alert>
-      </Snackbar>
-    </>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button
+            onClick={onClose}
+            disabled={saving}
+            variant="outlined"
+            color="inherit"
+            sx={{ borderRadius: 2 }}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            disabled={saving}
+            variant="contained"
+            sx={{ borderRadius: 2, px: 3 }}
+          >
+            {saving ? 'Đang lưu...' : 'Lưu cập nhật'}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }

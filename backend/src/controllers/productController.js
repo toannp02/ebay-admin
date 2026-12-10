@@ -9,8 +9,8 @@ const listAllProducts = async (req, res) => {
     // Get query parameters for filtering
     const { categories } = req.query;
     
-    // Base query - only show active products (isAuction=true)
-    const query = { isAuction: true };
+    // Base query - only show active products that are not hidden by Admin
+    const query = { isAuction: true, status: { $ne: 'hidden' } };
     
     // Add category filter if provided
     if (categories) {

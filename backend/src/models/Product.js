@@ -15,6 +15,11 @@ const productSchema = new Schema(
     sellerId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     isAuction: { type: Boolean, default: false },
     auctionEndTime: { type: Date },
+    status: {
+      type: String,
+      enum: ["available", "out_of_stock", "pending", "hidden"],
+      default: "available",
+    },
   },
   { timestamps: true }
 );

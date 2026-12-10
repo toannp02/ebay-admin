@@ -227,7 +227,7 @@ const PaymentResult = () => {
         >
           {isVerifying ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4 }}>
-              <CircularProgress size={60} sx={{ mb: 3, color: '#0F52BA' }} />
+              <CircularProgress size={60} sx={{ mb: 3, color: 'var(--shopii-primary)' }} />
               <Typography variant="h5" fontWeight={600}>
                 Đang xác minh thanh toán...
               </Typography>
@@ -257,7 +257,7 @@ const PaymentResult = () => {
                   <Typography variant="body1" color="text.secondary" gutterBottom>
                     Mã đơn hàng:
                   </Typography>
-                  <Typography variant="h6" fontWeight={600} sx={{ color: '#0F52BA' }}>
+                  <Typography variant="h6" fontWeight={600} sx={{ color: 'var(--shopii-primary)' }}>
                     {paymentResult.orderId}
                   </Typography>
                 </Box>
@@ -325,7 +325,7 @@ const PaymentResult = () => {
                 variant="determinate" 
                 value={(countDown / 5) * 100} 
                 size={24} 
-                sx={{ mr: 2, color: '#0F52BA' }} 
+                sx={{ mr: 2, color: 'var(--shopii-primary)' }}
               />
               <Typography variant="body1" color="text.secondary">
                 Bạn sẽ được chuyển đến trang chủ trong <strong>{countDown}</strong> giây
@@ -339,9 +339,9 @@ const PaymentResult = () => {
               startIcon={<HomeIcon />}
               onClick={() => navigate('/')}
               sx={{ 
-                backgroundColor: '#0F52BA',
+                backgroundColor: 'var(--shopii-primary)',
                 '&:hover': {
-                  backgroundColor: '#0A3C8A',
+                  backgroundColor: 'var(--shopii-primary-dark)',
                 },
                 px: 3,
                 py: 1.2
@@ -357,11 +357,11 @@ const PaymentResult = () => {
                 component={Link}
                 to="/order-history"
                 sx={{ 
-                  borderColor: '#0F52BA',
-                  color: '#0F52BA',
+                  borderColor: 'var(--shopii-primary)',
+                  color: 'var(--shopii-primary)',
                   '&:hover': {
-                    borderColor: '#0A3C8A',
-                    backgroundColor: 'rgba(15, 82, 186, 0.04)',
+                    borderColor: 'var(--shopii-primary-dark)',
+                    backgroundColor: 'var(--shopii-tint)',
                   },
                   px: 3,
                   py: 1.2

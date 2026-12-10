@@ -1,126 +1,71 @@
-import axios from 'axios';
+import adminApi from '../../../services/adminApi';
 
 class VoucherService {
-  constructor() {
-    this.baseURL = 'http://localhost:9999/api/admin/vouchers';
-    this.token = localStorage.getItem('accessToken') || '';
-  }
-
-  // Lấy tất cả voucher
-  async getAllVouchers() {
+  async getVouchers(params = {}) {
     try {
-      const response = await axios.get(this.baseURL, {
-        headers: {
-          Authorization: `Bearer ${this.token}`
-        }
-      });
+      const response = await adminApi.getVouchers(params);
       return response.data;
     } catch (error) {
-      console.error('Error fetching vouchers:', error);
-      const status = error.response?.status;
-      const message = error.response?.data?.message || 'Unknown error';
-      console.error(`HTTP Status: ${status}, Message: ${message}`);
-      throw error;
+      throw this.handleError(error);
     }
   }
 
-  // Lấy chi tiết voucher theo id
   async getVoucherById(id) {
     try {
-      const response = await axios.get(`${this.baseURL}/${id}`, {
-        headers: {
-          Authorization: `Bearer ${this.token}`
-        }
-      });
+      const response = await adminApi.getVoucherById(id);
       return response.data;
     } catch (error) {
-      console.error(`Error fetching voucher ${id}:`, error);
-      const status = error.response?.status;
-      const message = error.response?.data?.message || 'Unknown error';
-      console.error(`HTTP Status: ${status}, Message: ${message}`);
-      throw error;
+      throw this.handleError(error);
     }
   }
 
-  // Tạo voucher mới
   async createVoucher(voucherData) {
     try {
-      const response = await axios.post(this.baseURL, voucherData, {
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await adminApi.createVoucher(voucherData);
       return response.data;
     } catch (error) {
-      console.error('Error creating voucher:', error);
-      const status = error.response?.status;
-      const message = error.response?.data?.message || 'Unknown error';
-      console.error(`HTTP Status: ${status}, Message: ${message}`);
-      throw error;
+      throw this.handleError(error);
     }
   }
 
-  // Cập nhật voucher
   async updateVoucher(id, voucherData) {
     try {
-      const response = await axios.put(`${this.baseURL}/${id}`, voucherData, {
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await adminApi.updateVoucher(id, voucherData);
       return response.data;
     } catch (error) {
-      console.error(`Error updating voucher ${id}:`, error);
-      const status = error.response?.status;
-      const message = error.response?.data?.message || 'Unknown error';
-      console.error(`HTTP Status: ${status}, Message: ${message}`);
-      throw error;
+      throw this.handleError(error);
     }
   }
 
-  // Xóa voucher
   async deleteVoucher(id) {
     try {
-      const response = await axios.delete(`${this.baseURL}/${id}`, {
-        headers: {
-          Authorization: `Bearer ${this.token}`
-        }
-      });
+      const response = await adminApi.deleteVoucher(id);
       return response.data;
     } catch (error) {
-      console.error(`Error deleting voucher ${id}:`, error);
-      const status = error.response?.status;
-      const message = error.response?.data?.message || 'Unknown error';
-      console.error(`HTTP Status: ${status}, Message: ${message}`);
-      throw error;
+      throw this.handleError(error);
     }
   }
 
-  // Bật/tắt trạng thái voucher
   async toggleVoucherStatus(id) {
     try {
-      const response = await axios.put(`${this.baseURL}/${id}/toggle-active`, {}, {
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await adminApi.toggleVoucherStatus(id);
       return response.data;
     } catch (error) {
-      console.error(`Error toggling voucher status ${id}:`, error);
-      const status = error.response?.status;
-      const message = error.response?.data?.message || 'Unknown error';
-      console.error(`HTTP Status: ${status}, Message: ${message}`);
-      throw error;
+      throw this.handleError(error);
     }
   }
 
-  // Refresh token if needed
-  refreshToken() {
-    this.token = localStorage.getItem('accessToken') || '';
+  handleError(error) {
+    if (error.response) {
+      const message =
+        error.response.data?.message || 'Lỗi từ máy chủ khi xử lý voucher';
+      const err = new Error(message);
+      err.status = error.response.status;
+      return err;
+    }
+    return new Error(error.message || 'Không thể kết nối tới máy chủ');
   }
 }
 
-export default new VoucherService(); 
+const voucherService = new VoucherService();
+export default voucherService;

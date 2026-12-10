@@ -186,7 +186,7 @@ const HeaderBottom = () => {
   };
 
   return (
-    <div className="w-full bg-gradient-to-r from-[#1a237e] to-[#2962ff] relative shadow-xl">
+    <div className="relative w-full bg-[#17365d]">
       <div className="max-w-container mx-auto">
         <Flex className="flex flex-col lg:flex-row items-start lg:items-center justify-between w-full px-4 pb-4 lg:pb-0 h-full lg:h-20">
           {/* Brand Name */}
@@ -194,30 +194,31 @@ const HeaderBottom = () => {
             <Link to="/">
               <div className="flex items-center">
                 <IoStorefrontOutline className="text-3xl text-white mr-2" />
-                <p className="text-[24px] font-bold text-white tracking-wider hover:text-gray-100 transition-colors">
-                  TUTHAITU
+                <p className="text-[22px] font-bold text-white hover:text-gray-100 transition-colors">
+                EKay
                 </p>
               </div>
             </Link>
           </div>
 
           {/* Search Bar */}
-          <div className="relative w-full lg:w-[600px] h-[50px] text-base bg-white flex items-center gap-2 justify-between px-6 rounded-xl overflow-hidden shadow-lg">
+          <div className="relative flex h-11 w-full items-center gap-3 rounded-md bg-white px-3 focus-within:ring-2 focus-within:ring-blue-300 lg:max-w-[600px] lg:w-2/5">
             <input
-              className="flex-1 h-full outline-none placeholder:text-[#9e9e9e] placeholder:text-[14px]"
+              className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 text-base placeholder:text-slate-500 focus:ring-0"
               type="text"
+              aria-label="Search products"
               onChange={handleSearch}
               value={searchQuery}
               placeholder="Search products..."
             />
-            <FaSearch className="w-5 h-5 text-[#2962ff] cursor-pointer" />
+            <FaSearch className="size-4 shrink-0 text-[#174d91]" aria-hidden="true" />
             
             {searchQuery && filteredProducts.length > 0 && (
               <motion.div 
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="w-full mx-auto max-h-96 bg-white top-16 absolute left-0 z-50 overflow-y-auto shadow-2xl scrollbar-thin scrollbar-thumb-gray-300 cursor-pointer rounded-lg"
+                className="absolute left-0 top-full z-50 mt-2 max-h-96 w-full overflow-y-auto rounded-md border border-slate-200 bg-white shadow-md scrollbar-thin scrollbar-thumb-gray-300"
               >
                 {filteredProducts.map((item) => (
                   <div

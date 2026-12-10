@@ -6,18 +6,23 @@ import { motion } from "framer-motion";
 
 const ErrorPage = () => {
   const error = useRouteError();
-  console.error(error);
+  const params =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : null;
+  const queryStatus = params?.get("status");
+  const queryMessage = params?.get("message");
 
-  let errorMessage = "An unexpected error has occurred";
-  let statusText = "Error";
+  let errorMessage = queryMessage || "Đã xảy ra lỗi không mong muốn.";
+  let statusText = queryStatus ? `${queryStatus} - Truy cập bị từ chối` : "Không tìm thấy trang";
   
   if (error) {
     if (error.status === 404) {
-      statusText = "404 - Page Not Found";
-      errorMessage = "The page you are looking for doesn't exist or has been moved.";
+      statusText = "404 - Không tìm thấy trang";
+      errorMessage = "Trang bạn đang tìm kiếm không tồn tại hoặc đã được di chuyển.";
     } else if (error.status === 500) {
-      statusText = "500 - Server Error";
-      errorMessage = "A server error has occurred. Please try again later.";
+      statusText = "500 - Lỗi máy chủ";
+      errorMessage = "Đã xảy ra lỗi từ hệ thống. Vui lòng thử lại sau.";
     } else if (error.message) {
       errorMessage = error.message;
     }
@@ -31,7 +36,7 @@ const ErrorPage = () => {
       minHeight="100vh"
       padding={3}
       sx={{
-        background: "linear-gradient(to right, #f5f7fa, #e4e9f2)",
+        background: "var(--shopii-canvas)",
       }}
     >
       <motion.div
@@ -65,7 +70,7 @@ const ErrorPage = () => {
             <ErrorIcon 
               sx={{ 
                 fontSize: 100, 
-                color: "#0F52BA", 
+                color: "var(--shopii-primary)",
                 mb: 2,
                 opacity: 0.8
               }} 
@@ -76,7 +81,7 @@ const ErrorPage = () => {
             variant="h4" 
             fontWeight="bold" 
             gutterBottom
-            sx={{ color: "#0F52BA" }}
+            sx={{ color: "var(--shopii-primary)" }}
           >
             {statusText}
           </Typography>
@@ -104,9 +109,9 @@ const ErrorPage = () => {
               sx={{ 
                 px: 4, 
                 py: 1.2,
-                backgroundColor: "#0F52BA",
+                backgroundColor: "var(--shopii-primary)",
                 "&:hover": {
-                  backgroundColor: "#0A3C8A",
+                  backgroundColor: "var(--shopii-primary-dark)",
                 },
                 borderRadius: 2,
                 boxShadow: "0 4px 10px rgba(15, 82, 186, 0.3)",
@@ -123,11 +128,11 @@ const ErrorPage = () => {
               sx={{ 
                 px: 4, 
                 py: 1.2,
-                borderColor: "#0F52BA",
-                color: "#0F52BA",
+                borderColor: "var(--shopii-primary)",
+                color: "var(--shopii-primary)",
                 "&:hover": {
-                  borderColor: "#0A3C8A",
-                  backgroundColor: "rgba(15, 82, 186, 0.04)",
+                  borderColor: "var(--shopii-primary-dark)",
+                  backgroundColor: "var(--shopii-tint)",
                 },
                 borderRadius: 2,
                 textTransform: "none",

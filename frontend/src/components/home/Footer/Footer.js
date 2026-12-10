@@ -1,11 +1,21 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { ADMIN_ROLES } from "../../../utils/roles";
+import { ACCOUNT_LINKS, accountLink, catalogLocation } from "../../../utils/storefrontLinks";
 import { FaFacebook, FaYoutube, FaLinkedin, FaGithub } from "react-icons/fa";
 import FooterListTitle from "./FooterListTitle";
 import { paymentCard } from "../../../assets/images";
 import Image from "../../designLayouts/Image";
 
-const Footer = () => {
+const footerLinkStyle = "rounded-sm font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primeColor";
+
+const Footer = ({ categories = [] }) => {
+  const { user, isAuthenticated } = useSelector((state) => state.auth);
+  const accountLinks = isAuthenticated && ADMIN_ROLES.includes(user?.role)
+    ? [{ label: "Admin dashboard", path: "/admin" }, { label: "Two-factor authentication", path: "/admin/security" }]
+    : ACCOUNT_LINKS;
   const [emailInfo, setEmailInfo] = useState("");
   const [subscription, setSubscription] = useState(false);
   const [errMsg, setErrMsg] = useState("");
@@ -80,41 +90,24 @@ const Footer = () => {
         <div>
           <FooterListTitle title="Shop" />
           <ul className="flex flex-col gap-2">
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Accesories
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Clothes
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Electronics
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Home appliances
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              New Arrivals
-            </li>
+            {categories.map(({ _id, name }) => (
+              <li key={_id}>
+                <Link className={footerLinkStyle} to={catalogLocation(new URLSearchParams({ category: _id }))}>
+                  {name}
+                </Link>
+              </li>
+            ))}
+            <li><Link className={footerLinkStyle} to={catalogLocation()}>Browse all products</Link></li>
           </ul>
         </div>
         <div>
           <FooterListTitle title="Your account" />
           <ul className="flex flex-col gap-2">
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Profile
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Orders
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Addresses
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Account Details
-            </li>
-            <li className="font-titleFont text-base text-lightText hover:text-black hover:underline decoration-[1px] decoration-gray-500 underline-offset-2 cursor-pointer duration-300">
-              Payment Options
-            </li>
+            {accountLinks.map(({ path, label }) => (
+              <li key={path}>
+                <Link className={footerLinkStyle} {...accountLink(path, isAuthenticated)}>{label}</Link>
+              </li>
+            ))}
           </ul>
         </div>
         <div className="col-span-2 flex flex-col items-center w-full px-4">

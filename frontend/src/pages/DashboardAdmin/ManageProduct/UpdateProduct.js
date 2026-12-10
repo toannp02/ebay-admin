@@ -1,147 +1,240 @@
-// UpdateProduct.js
-import * as React from "react";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import TextField from "@mui/material/TextField";
-import Button from "@mui/material/Button";
-import axios from "axios";
-import Snackbar from "@mui/material/Snackbar";
-import Alert from "@mui/material/Alert";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Switch from "@mui/material/Switch";
+import React, { useEffect, useState } from 'react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+  MenuItem,
+  Stack,
+  Typography,
+  FormControlLabel,
+  Switch,
+  Box,
+} from '@mui/material';
+import adminApi from '../../../services/adminApi';
+import { toast } from 'react-toastify';
 
 export default function UpdateProduct({
-  targetProduct,
-  onUpdated,
   open,
-  handleClose,
+  product,
+  categories = [],
+  onClose,
+  onUpdated,
 }) {
-  const [title, setTitle] = React.useState(targetProduct?.title || "");
-  const [description, setDescription] = React.useState(
-    targetProduct?.description || ""
-  );
-  const [price, setPrice] = React.useState(targetProduct?.price || "");
-  const [isActive, setIsActive] = React.useState(targetProduct?.isAuction || false);
-  const [snackbar, setSnackbar] = React.useState({
-    open: false,
-    msg: "",
-    severity: "success",
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    price: 0,
+    image: '',
+    categoryId: '',
+    status: 'available',
+    isAuction: true,
+    inventoryQuantity: 0,
   });
+  const [saving, setSaving] = useState(false);
 
-  React.useEffect(() => {
-    setTitle(targetProduct?.title || "");
-    setDescription(targetProduct?.description || "");
-    setPrice(targetProduct?.price || "");
-    setIsActive(targetProduct?.isAuction || false);
-  }, [targetProduct, open]);
+  useEffect(() => {
+    if (product) {
+      setForm({
+        title: product.title || '',
+        description: product.description || '',
+        price: product.price ?? 0,
+        image: product.image || '',
+        categoryId: product.categoryId?._id || product.categoryId || '',
+        status: product.status || 'available',
+        isAuction: Boolean(product.isAuction),
+        inventoryQuantity: product.inventoryQuantity ?? 0,
+      });
+    }
+  }, [product]);
 
-  const handleUpdateProduct = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!product?._id) return;
+    if (!form.title.trim()) {
+      toast.warning('Tên sản phẩm không được để trống');
+      return;
+    }
+
     try {
-      const reqBody = { 
-        title, 
-        description, 
-        price,
-        isAuction: isActive // Using isAuction field as isActive
-      };
-      const { data } = await axios.put(
-        `http://localhost:9999/api/admin/products/${targetProduct._id}/status`,
-        reqBody,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-          },
-        }
-      );
-      setSnackbar({
-        open: true,
-        msg: "Update successful!",
-        severity: "success",
+      setSaving(true);
+      const res = await adminApi.updateProduct(product._id, {
+        ...form,
+        price: Number(form.price) || 0,
+        inventoryQuantity: Math.max(0, parseInt(form.inventoryQuantity, 10) || 0),
       });
-      if (onUpdated) onUpdated();
-      handleClose();
-    } catch (error) {
-      setSnackbar({
-        open: true,
-        msg: error?.response?.data?.message || "An error occurred!",
-        severity: "error",
-      });
+      if (res.data?.success) {
+        toast.success('Đã cập nhật sản phẩm thành công');
+        if (onUpdated) onUpdated(res.data.data);
+        if (onClose) onClose();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Lỗi khi cập nhật sản phẩm');
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <>
-      <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700, fontSize: 22, color: "#1976d2" }}>
-          Update Product
+    <Dialog
+      open={Boolean(open && product)}
+      onClose={saving ? undefined : onClose}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{ sx: { borderRadius: 3 } }}
+    >
+      <form onSubmit={handleSubmit}>
+        <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>
+          Chỉnh sửa Sản phẩm
+          <Typography variant="body2" color="#64748b">
+            Người bán: @{product?.sellerId?.username || 'N/A'} • Cửa hàng:{' '}
+            {product?.storeName || 'Chưa cập nhật'}
+          </Typography>
         </DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            To update product details, please fill out the information below and
-            submit a request:
-          </DialogContentText>
-          <form onSubmit={handleUpdateProduct} sx={{ mt: 0 }}>
+
+        <DialogContent dividers sx={{ py: 2.5 }}>
+          <Stack spacing={2.25}>
             <TextField
-              label="Title"
-              variant="outlined"
-              fullWidth
+              label="Tên sản phẩm"
               required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              sx={{ mb: 2 }}
-            />
-            <TextField
-              label="Description"
-              variant="outlined"
               fullWidth
+              size="small"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label="Giá bán (USD)"
+                type="number"
+                inputProps={{ min: 0, step: '0.01' }}
+                required
+                fullWidth
+                size="small"
+                value={form.price}
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+              />
+              <TextField
+                label="Số lượng tồn kho"
+                type="number"
+                inputProps={{ min: 0, step: 1 }}
+                fullWidth
+                size="small"
+                value={form.inventoryQuantity}
+                onChange={(e) =>
+                  setForm({ ...form, inventoryQuantity: e.target.value })
+                }
+              />
+            </Stack>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              {categories.length > 0 && (
+                <TextField
+                  select
+                  label="Danh mục"
+                  fullWidth
+                  size="small"
+                  value={form.categoryId}
+                  onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                >
+                  {categories.map((cat) => (
+                    <MenuItem key={cat._id} value={cat._id}>
+                      {cat.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+
+              <TextField
+                select
+                label="Trạng thái kiểm duyệt"
+                fullWidth
+                size="small"
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+              >
+                <MenuItem value="available">Đang bán (Available)</MenuItem>
+                <MenuItem value="pending">Chờ duyệt (Pending)</MenuItem>
+                <MenuItem value="out_of_stock">Hết hàng (Out of Stock)</MenuItem>
+                <MenuItem value="hidden">Tạm ẩn khỏi sàn (Hidden)</MenuItem>
+              </TextField>
+            </Stack>
+
+            <TextField
+              label="Mô tả chi tiết"
               multiline
               rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              sx={{ mb: 2 }}
-            />
-            <TextField
-              label="Price"
-              variant="outlined"
               fullWidth
-              type="number"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              sx={{ mb: 2 }}
+              size="small"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
+
+            <TextField
+              label="URL Hình ảnh"
+              fullWidth
+              size="small"
+              value={form.image}
+              onChange={(e) => setForm({ ...form, image: e.target.value })}
+            />
+
+            {form.image && (
+              <Box
+                component="img"
+                src={form.image}
+                alt={form.title}
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+                sx={{
+                  width: 110,
+                  height: 110,
+                  objectFit: 'contain',
+                  borderRadius: 2,
+                  border: '1px solid #e2e8f0',
+                  p: 0.5,
+                }}
+              />
+            )}
+
             <FormControlLabel
               control={
                 <Switch
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  color="primary"
+                  checked={form.isAuction}
+                  onChange={(e) => setForm({ ...form, isAuction: e.target.checked })}
                 />
               }
-              label="Active"
-              sx={{ mb: 2, display: 'block' }}
+              label={
+                <Typography variant="body2" color="#334155">
+                  Hiển thị trên trang chủ sàn giao dịch (Active Listing)
+                </Typography>
+              }
             />
-            <DialogActions sx={{ mt: 2, px: 0 }}>
-              <Button onClick={handleClose} variant="text" color="secondary">
-                Cancel
-              </Button>
-              <Button type="submit" variant="contained" color="primary">
-                Save
-              </Button>
-            </DialogActions>
-          </form>
+          </Stack>
         </DialogContent>
-      </Dialog>
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={2500}
-        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-        anchorOrigin={{ vertical: "top", horizontal: "center" }}
-      >
-        <Alert severity={snackbar.severity}>{snackbar.msg}</Alert>
-      </Snackbar>
-    </>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button
+            onClick={onClose}
+            disabled={saving}
+            variant="outlined"
+            color="inherit"
+            sx={{ borderRadius: 2 }}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            disabled={saving}
+            variant="contained"
+            sx={{ borderRadius: 2, px: 3 }}
+          >
+            {saving ? 'Đang lưu...' : 'Lưu sản phẩm'}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }

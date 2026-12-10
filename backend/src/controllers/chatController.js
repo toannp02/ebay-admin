@@ -24,15 +24,23 @@ const getConversations = async (req, res) => {
     
     // Format response to include participant details (excluding current user)
     const formattedConversations = conversations.map(conv => {
-      const otherParticipant = conv.participants.find(
-        p => p._id.toString() !== userId
-      );
+      const validParticipants = (conv.participants || []).filter(Boolean);
+      const otherParticipant = validParticipants.find(
+        p => p._id.toString() !== userId.toString()
+      ) || { _id: null, username: 'Người dùng đã xóa', fullname: 'Người dùng đã xóa', avatarURL: '' };
+
+      let unread = 0;
+      if (conv.unreadCount && typeof conv.unreadCount.get === 'function') {
+        unread = conv.unreadCount.get(userId.toString()) || 0;
+      } else if (conv.unreadCount && typeof conv.unreadCount === 'object') {
+        unread = conv.unreadCount[userId.toString()] || 0;
+      }
       
       return {
         _id: conv._id,
         participant: otherParticipant,
         lastMessage: conv.lastMessage,
-        unreadCount: conv.unreadCount.get(userId.toString()) || 0,
+        unreadCount: unread,
         updatedAt: conv.updatedAt
       };
     });
@@ -67,7 +75,10 @@ const getMessages = async (req, res) => {
       });
     }
     
-    if (!conversation.participants.includes(userId)) {
+    const isParticipant = (conversation.participants || []).some(
+      p => p && p.toString() === userId.toString()
+    );
+    if (!isParticipant) {
       return res.status(403).json({
         success: false,
         message: 'You do not have access to this conversation'

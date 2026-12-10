@@ -292,6 +292,7 @@ export default function PendingAccount() {
             onClick={() => {
               localStorage.removeItem('accessToken');
               localStorage.removeItem('token');
+              localStorage.removeItem('persist:root');
               navigate('/signin');
             }}
             sx={{ minWidth: 200 }}

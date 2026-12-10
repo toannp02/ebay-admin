@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { styled, createTheme, ThemeProvider } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { shopiiColors, shopiiFontFamily, shopiiPalette } from '../../styles/shopiiTheme';
 import CssBaseline from '@mui/material/CssBaseline';
 import MuiDrawer from '@mui/material/Drawer';
 import Box from '@mui/material/Box';
@@ -41,6 +43,7 @@ import HomeIcon from '@mui/icons-material/Home'; // Add Home icon
 
 import {
   Outlet,
+  useLocation,
   useNavigate
 } from "react-router-dom";
 import { useState } from 'react';
@@ -52,7 +55,7 @@ function Copyright(props) {
     <Typography variant="body2" color="text.secondary" align="center" {...props}>
       {'Copyright © '}
       <Link color="inherit" href="#!">
-        TUTHAITU
+        EKay
       </Link>{' '}
       {new Date().getFullYear()}
       {'.'}
@@ -62,18 +65,11 @@ function Copyright(props) {
 
 const drawerWidth = 260;
 
-// Custom theme with a modern color palette
 const theme = createTheme({
   palette: {
-    primary: {
-      main: '#2563eb', // Vibrant blue
-      light: '#3b82f6',
-      dark: '#1d4ed8'
-    },
+    ...shopiiPalette,
     secondary: {
-      main: '#8b5cf6', // Purple
-      light: '#a78bfa',
-      dark: '#7c3aed'
+      main: '#476586',
     },
     success: {
       main: '#10b981', // Green
@@ -95,21 +91,12 @@ const theme = createTheme({
       light: '#38bdf8',
       dark: '#0284c7'
     },
-    background: {
-      default: '#f9fafb', // Light gray background
-      paper: '#ffffff'
-    },
-    text: {
-      primary: '#1f2937',
-      secondary: '#4b5563',
-      disabled: '#9ca3af'
-    },
   },
   shape: {
     borderRadius: 8
   },
   typography: {
-    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: shopiiFontFamily,
     h1: { fontWeight: 700 },
     h2: { fontWeight: 700 },
     h3: { fontWeight: 700 },
@@ -121,11 +108,12 @@ const theme = createTheme({
   },
   components: {
     MuiButton: {
+      defaultProps: { disableElevation: true },
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: 8,
           textTransform: 'none',
-          fontWeight: 500
+          fontWeight: 650,
         }
       }
     },
@@ -133,7 +121,8 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: 10,
-          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+          border: `1px solid ${shopiiColors.line}`,
+          boxShadow: 'none',
         }
       }
     },
@@ -151,12 +140,15 @@ const AppBar = styled(MuiAppBar, {
   shouldForwardProp: (prop) => prop !== 'open',
 })(({ theme, open }) => ({
   zIndex: theme.zIndex.drawer + 1,
+  [theme.breakpoints.down('md')]: { zIndex: theme.zIndex.appBar },
   transition: theme.transitions.create(['width', 'margin'], {
     easing: theme.transitions.easing.sharp,
     duration: theme.transitions.duration.leavingScreen,
   }),
-  background: `linear-gradient(90deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
-  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+  background: theme.palette.background.paper,
+  color: theme.palette.text.primary,
+  borderBottom: `1px solid ${theme.palette.divider}`,
+  boxShadow: 'none',
   ...(open && {
     marginLeft: drawerWidth,
     width: `calc(100% - ${drawerWidth}px)`,
@@ -174,7 +166,7 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
       whiteSpace: 'nowrap',
       width: drawerWidth,
       backgroundColor: theme.palette.background.paper,
-      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+      borderRight: `1px solid ${theme.palette.divider}`,
       transition: theme.transitions.create('width', {
         easing: theme.transitions.easing.sharp,
         duration: theme.transitions.duration.enteringScreen,
@@ -208,18 +200,15 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 );
 
 // Enhanced list item for sidebar menu
-const StyledListItemButton = styled(ListItemButton)(({ theme, selected }) => ({
+const StyledListItemButton = styled(ListItemButton)(({ theme }) => ({
   borderRadius: theme.shape.borderRadius,
   margin: '4px 8px',
-  transition: 'all 0.2s ease',
+  transition: 'background-color 150ms ease',
   '&:hover': {
-    backgroundColor: theme.palette.primary.light + '20',
+    backgroundColor: shopiiColors.tint,
   },
-  ...(selected && {
-    backgroundColor: theme.palette.primary.light + '20',
-    '&:hover': {
-      backgroundColor: theme.palette.primary.light + '30',
-    },
+  '&.Mui-selected, &.Mui-selected:hover': {
+    backgroundColor: shopiiColors.tint,
     '& .MuiListItemIcon-root': {
       color: theme.palette.primary.main,
     },
@@ -227,19 +216,27 @@ const StyledListItemButton = styled(ListItemButton)(({ theme, selected }) => ({
       fontWeight: 600,
       color: theme.palette.primary.main,
     },
-  }),
+  },
 }));
 
 export default function ManagerDashboardSellerLaydout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { key: locationKey } = useLocation();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [dashboardTitle, setDashboardTitle] = React.useState("Dashboard");
   const [open, setOpen] = React.useState(true);
+  const [mobileMenu, setMobileMenu] = React.useState(false);
+  const showLabels = isMobile || open;
+  const DrawerView = isMobile ? MuiDrawer : Drawer;
   const [currentPath, setCurrentPath] = useState("");
   const toggleDrawer = () => {
-    setOpen(!open);
+    if (isMobile) setMobileMenu((previous) => !previous);
+    else setOpen((previous) => !previous);
   };
   const [storeInfo, setStoreInfo] = useState(null);
+
+  useEffect(() => setMobileMenu(false), [locationKey]);
 
   useEffect(() => {
     SellerService.getStoreProfile()
@@ -331,10 +328,10 @@ export default function ManagerDashboardSellerLaydout() {
     <ThemeProvider theme={theme}>
       <Box sx={{ display: 'flex' }}>
         <CssBaseline />
-        <AppBar position="absolute" open={open}>
+        <AppBar position="absolute" open={showLabels && !isMobile}>
           <Toolbar
             sx={{
-              pr: '24px',
+              px: { xs: 2, sm: 3 },
               '&.MuiToolbar-root': {
                 height: 70
               }
@@ -343,11 +340,12 @@ export default function ManagerDashboardSellerLaydout() {
             <IconButton
               edge="start"
               color="inherit"
-              aria-label="open drawer"
+              aria-label="Open seller menu"
+              aria-expanded={isMobile ? mobileMenu : open}
               onClick={toggleDrawer}
               sx={{
-                marginRight: '36px',
-                ...(open && { display: 'none' }),
+                mr: 1.5,
+                ...(open && !isMobile && { display: 'none' }),
               }}
             >
               <MenuIcon />
@@ -360,7 +358,7 @@ export default function ManagerDashboardSellerLaydout() {
               sx={{ 
                 flexGrow: 1,
                 fontWeight: 600,
-                letterSpacing: '0.5px'
+                fontSize: { xs: '1.125rem', sm: '1.375rem' },
               }}
             >
               {dashboardTitle}
@@ -380,14 +378,11 @@ export default function ManagerDashboardSellerLaydout() {
                 }
                 label={storeInfo.sellerId.fullname}
                 sx={{ 
-                  ml: 2, 
-                  fontWeight: 600, 
-                  fontSize: 16,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  backdropFilter: 'blur(10px)',
-                  color: 'white',
-                  '& .MuiChip-label': { px: 2 },
-                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+                  ml: 1,
+                  fontWeight: 600,
+                  maxWidth: { xs: 124, sm: 240 },
+                  backgroundColor: shopiiColors.tint,
+                  color: 'primary.dark',
                   height: 38
                 }}
               />
@@ -396,16 +391,20 @@ export default function ManagerDashboardSellerLaydout() {
                 avatar={<Avatar />} 
                 label="Loading..." 
                 sx={{ 
-                  ml: 2,
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                  backdropFilter: 'blur(10px)',
-                  color: 'white'
+                  ml: 1,
+                  backgroundColor: shopiiColors.tint,
+                  color: 'primary.dark',
                 }} 
               />
             )}
           </Toolbar>
         </AppBar>
-        <Drawer variant="permanent" open={open}>
+        <DrawerView
+          variant={isMobile ? 'temporary' : 'permanent'}
+          open={isMobile ? mobileMenu : open}
+          onClose={isMobile ? () => setMobileMenu(false) : undefined}
+          PaperProps={isMobile ? { sx: { width: drawerWidth, maxWidth: '90vw' } } : undefined}
+        >
           <Toolbar
             sx={{
               display: 'flex',
@@ -413,10 +412,11 @@ export default function ManagerDashboardSellerLaydout() {
               justifyContent: 'flex-end',
               px: [1],
               height: 70, // Match height with AppBar
-              borderBottom: '1px solid #f1f5f9'
+              borderBottom: '1px solid',
+              borderColor: 'divider',
             }}
           >
-            {open && (
+            {showLabels && (
               <Box sx={{ 
                 display: 'flex', 
                 alignItems: 'center',
@@ -439,7 +439,7 @@ export default function ManagerDashboardSellerLaydout() {
                 </Typography>
               </Box>
             )}
-            <IconButton onClick={toggleDrawer}>
+            <IconButton onClick={toggleDrawer} aria-label={showLabels ? 'Close seller menu' : 'Expand seller menu'}>
               <ChevronLeftIcon />
             </IconButton>
           </Toolbar>
@@ -466,7 +466,7 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <DashboardIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Dashboard" />}
+                {showLabels && <ListItemText primary="Dashboard" />}
               </StyledListItemButton>
               
               <StyledListItemButton 
@@ -476,10 +476,10 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <HomeIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Go to Shop" />}
+                {showLabels && <ListItemText primary="Go to Shop" />}
               </StyledListItemButton>
               
-              {open && (
+              {showLabels && (
                 <Box sx={{ mx: 2, mt: 2, mb: 1 }}>
                   <Typography 
                     variant="caption" 
@@ -499,7 +499,7 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <StorefrontIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Store Profile" />}
+                {showLabels && <ListItemText primary="Store Profile" />}
               </StyledListItemButton>
               
               <StyledListItemButton 
@@ -509,7 +509,7 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <WidgetsIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Products" />}
+                {showLabels && <ListItemText primary="Products" />}
               </StyledListItemButton>
               
               <StyledListItemButton 
@@ -519,10 +519,10 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <WarehouseIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Inventory" />}
+                {showLabels && <ListItemText primary="Inventory" />}
               </StyledListItemButton>
               
-              {open && (
+              {showLabels && (
                 <Box sx={{ mx: 2, mt: 2, mb: 1 }}>
                   <Typography 
                     variant="caption" 
@@ -542,7 +542,7 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <ShoppingCartIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Orders" />}
+                {showLabels && <ListItemText primary="Orders" />}
               </StyledListItemButton>
 
               <StyledListItemButton 
@@ -552,12 +552,12 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <LocalShippingIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Shipping" />}
+                {showLabels && <ListItemText primary="Shipping" />}
               </StyledListItemButton>
               
               
               
-              {open && (
+              {showLabels && (
                 <Box sx={{ mx: 2, mt: 2, mb: 1 }}>
                   <Typography 
                     variant="caption" 
@@ -577,7 +577,7 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <KeyboardReturnIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Return Requests" />}
+                {showLabels && <ListItemText primary="Return Requests" />}
               </StyledListItemButton>
               
               <StyledListItemButton 
@@ -587,7 +587,7 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon>
                   <FeedbackIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Disputes" />}
+                {showLabels && <ListItemText primary="Disputes" />}
               </StyledListItemButton>
               
               <Divider sx={{ my: 2 }} />
@@ -605,11 +605,11 @@ export default function ManagerDashboardSellerLaydout() {
                 <ListItemIcon sx={{ color: 'error.main' }}>
                   <MeetingRoomIcon />
                 </ListItemIcon>
-                {open && <ListItemText primary="Sign Out" />}
+                {showLabels && <ListItemText primary="Sign Out" />}
               </StyledListItemButton>
             </List>
             
-            {open && (
+            {showLabels && (
               <Box sx={{ mt: 4, px: 2 }}>
                 <Copyright />
                 <Typography 
@@ -624,15 +624,13 @@ export default function ManagerDashboardSellerLaydout() {
               </Box>
             )}
           </Box>
-        </Drawer>
+        </DrawerView>
         <Box
           component="main"
           sx={{
-            backgroundColor: (theme) =>
-              theme.palette.mode === 'light'
-                ? '#f9fafb'
-                : theme.palette.grey[900],
+            backgroundColor: 'background.default',
             flexGrow: 1,
+            minWidth: 0,
             height: '100vh',
             overflow: 'auto',
           }}
@@ -643,7 +641,8 @@ export default function ManagerDashboardSellerLaydout() {
               sx={{
                 bgcolor: 'background.paper',
                 borderRadius: 2,
-                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
+                border: '1px solid',
+                borderColor: 'divider',
                 p: { xs: 2, md: 3 }
               }}
             >

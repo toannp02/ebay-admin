@@ -17,8 +17,8 @@ module.exports = {
         xl: "1280px",
       },
       fontFamily: {
-        bodyFont: ["DM Sans", "sans-serif"],
-        titleFont: ["Poppins", "sans-serif"],
+        bodyFont: ["var(--app-font)"],
+        titleFont: ["var(--app-font)"],
       },
       colors: {
         primeColor: "#0F52BA", // Updated to a modern blue

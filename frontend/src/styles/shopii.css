@@ -1,0 +1,111 @@
+.market-content {
+  min-height: 340px;
+  background: var(--shopii-canvas);
+}
+
+.market-content > .MuiContainer-maxWidthLg {
+  width: min(calc(100% - 2 * clamp(1rem, 4vw, 3.5rem)), 1280px);
+  max-width: none;
+  padding-inline: 0;
+}
+
+.account-layout {
+  min-height: 100vh;
+  background: var(--shopii-canvas);
+  color: var(--shopii-ink);
+}
+
+.account-header {
+  border-bottom: 1px solid var(--shopii-line);
+  background: #fff;
+}
+
+.account-header .market-wrap {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-header img { width: clamp(96px, 18vw, 126px); }
+
+.account-header a:last-child {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  color: var(--shopii-primary);
+  font-weight: 650;
+}
+
+.account-header a:last-child:hover, .account-link:hover {
+  color: var(--shopii-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-page {
+  display: flex;
+  justify-content: center;
+  padding: clamp(28px, 6vw, 68px) 16px;
+}
+
+.account-panel {
+  width: min(100%, 448px);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--shopii-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.account-panel h1 {
+  color: var(--shopii-ink);
+  font-size: clamp(1.8rem, 4.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.account-panel > div:first-child p { color: var(--shopii-muted); }
+
+.account-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #a7b6c4;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  color: var(--shopii-ink);
+}
+
+.account-input::placeholder { color: var(--shopii-muted); }
+.account-password { padding-inline-end: 48px; }
+
+.account-layout :where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--shopii-primary);
+  outline-offset: 2px;
+}
+
+.account-input:focus {
+  border-color: var(--shopii-primary);
+  box-shadow: none;
+}
+
+.account-submit {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--shopii-primary);
+  color: #fff;
+  font-weight: 650;
+}
+
+.account-submit:hover:not(:disabled) { background: var(--shopii-primary-dark); }
+.account-submit:disabled { cursor: not-allowed; opacity: .65; }
+.account-link { color: var(--shopii-primary); font-weight: 650; }

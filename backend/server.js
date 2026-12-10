@@ -101,6 +101,39 @@ app.get('/', (req, res) => {
   res.redirect(frontendUrl);
 });
 
+// Global JSON error handler so API errors never return HTML stack traces
+app.use((err, req, res, next) => {
+  console.error('[GlobalErrorHandler]', err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  if (err && err.code === 11000) {
+    const duplicateField = Object.keys(err.keyPattern || err.keyValue || {})[0] || 'Dữ liệu';
+    return res.status(400).json({
+      success: false,
+      message: `${duplicateField} đã tồn tại trong hệ thống`
+    });
+  }
+  if (err && err.name === 'ValidationError') {
+    const details = Object.values(err.errors || {}).map(e => e.message).join(', ');
+    return res.status(400).json({
+      success: false,
+      message: details || 'Dữ liệu không hợp lệ'
+    });
+  }
+  if (err && err.name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      message: `Định dạng ID không hợp lệ (${err.value})`
+    });
+  }
+  const status = err.status || err.statusCode || 500;
+  return res.status(status).json({
+    success: false,
+    message: err.message || 'Lỗi máy chủ nội bộ'
+  });
+});
+
 // Create HTTP server
 const server = http.createServer(app);
 

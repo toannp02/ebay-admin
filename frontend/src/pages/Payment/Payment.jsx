@@ -390,17 +390,17 @@ const Payment = () => {
             mb: 2, 
             p: 2, 
             borderRadius: 2,
-            borderColor: '#0F52BA',
-            backgroundColor: 'rgba(15, 82, 186, 0.04)',
+            borderColor: 'var(--shopii-primary)',
+            backgroundColor: 'var(--shopii-tint)',
             transition: 'all 0.2s'
           }}
         >
           <FormControlLabel 
             value="PayOS" 
-            control={<Radio sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }} />} 
+            control={<Radio sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }} />}
             label={
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <PaymentIcon sx={{ mr: 1, color: '#0F52BA' }} />
+                <PaymentIcon sx={{ mr: 1, color: 'var(--shopii-primary)' }} />
                 <Typography>PayOS</Typography>
               </Box>
             }
@@ -424,17 +424,17 @@ const Payment = () => {
             mb: 2, 
             p: 2, 
             borderRadius: 2,
-            borderColor: selectedPaymentMethod === 'COD' ? '#0F52BA' : 'divider',
-            backgroundColor: selectedPaymentMethod === 'COD' ? 'rgba(15, 82, 186, 0.04)' : 'transparent',
+            borderColor: selectedPaymentMethod === 'COD' ? 'var(--shopii-primary)' : 'divider',
+            backgroundColor: selectedPaymentMethod === 'COD' ? 'var(--shopii-tint)' : 'transparent',
             transition: 'all 0.2s'
           }}
         >
           <FormControlLabel 
             value="COD" 
-            control={<Radio sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }} />} 
+            control={<Radio sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }} />}
             label={
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <LocalAtmIcon sx={{ mr: 1, color: '#0F52BA' }} />
+                <LocalAtmIcon sx={{ mr: 1, color: 'var(--shopii-primary)' }} />
                 <Typography>Cash on Delivery (COD)</Typography>
               </Box>
             }
@@ -448,17 +448,17 @@ const Payment = () => {
             mb: 2, 
             p: 2, 
             borderRadius: 2,
-            borderColor: selectedPaymentMethod === 'PayOS' ? '#0F52BA' : 'divider',
-            backgroundColor: selectedPaymentMethod === 'PayOS' ? 'rgba(15, 82, 186, 0.04)' : 'transparent',
+            borderColor: selectedPaymentMethod === 'PayOS' ? 'var(--shopii-primary)' : 'divider',
+            backgroundColor: selectedPaymentMethod === 'PayOS' ? 'var(--shopii-tint)' : 'transparent',
             transition: 'all 0.2s'
           }}
         >
           <FormControlLabel 
             value="PayOS" 
-            control={<Radio sx={{ color: '#0F52BA', '&.Mui-checked': { color: '#0F52BA' } }} />} 
+            control={<Radio sx={{ color: 'var(--shopii-primary)', '&.Mui-checked': { color: 'var(--shopii-primary)' } }} />}
             label={
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <PaymentIcon sx={{ mr: 1, color: '#0F52BA' }} />
+                <PaymentIcon sx={{ mr: 1, color: 'var(--shopii-primary)' }} />
                 <Typography>PayOS</Typography>
               </Box>
             }
@@ -482,7 +482,7 @@ const Payment = () => {
           gutterBottom 
           sx={{ 
             fontWeight: 700,
-            color: '#0F52BA',
+            color: 'var(--shopii-primary)',
             position: 'relative',
             pb: 2,
             mb: 4,
@@ -493,7 +493,7 @@ const Payment = () => {
               left: 0,
               width: '60px',
               height: '4px',
-              backgroundColor: '#0F52BA',
+              backgroundColor: 'var(--shopii-primary)',
               borderRadius: '2px'
             }
           }}
@@ -546,9 +546,9 @@ const Payment = () => {
                   onClick={openPaymentPage}
                   startIcon={<PaymentIcon />}
                   sx={{ 
-                    backgroundColor: '#0F52BA',
+                    backgroundColor: 'var(--shopii-primary)',
                     '&:hover': {
-                      backgroundColor: '#0A3C8A',
+                      backgroundColor: 'var(--shopii-primary-dark)',
                     },
                     px: 3,
                     py: 1
@@ -563,11 +563,11 @@ const Payment = () => {
                   onClick={handleBackToHome}
                   startIcon={<HomeIcon />}
                   sx={{ 
-                    borderColor: '#0F52BA',
-                    color: '#0F52BA',
+                    borderColor: 'var(--shopii-primary)',
+                    color: 'var(--shopii-primary)',
                     '&:hover': {
-                      borderColor: '#0A3C8A',
-                      backgroundColor: 'rgba(15, 82, 186, 0.04)',
+                      borderColor: 'var(--shopii-primary-dark)',
+                      backgroundColor: 'var(--shopii-tint)',
                     },
                     px: 3,
                     py: 1
@@ -608,9 +608,9 @@ const Payment = () => {
                     sx={{ 
                       mt: 3, 
                       py: 1.5,
-                      backgroundColor: '#0F52BA',
+                      backgroundColor: 'var(--shopii-primary)',
                       '&:hover': {
-                        backgroundColor: '#0A3C8A',
+                        backgroundColor: 'var(--shopii-primary-dark)',
                       },
                       fontWeight: 600
                     }}
@@ -636,11 +636,11 @@ const Payment = () => {
                     sx={{ 
                       mt: 3,
                       py: 1.5,
-                      borderColor: '#0F52BA',
-                      color: '#0F52BA',
+                      borderColor: 'var(--shopii-primary)',
+                      color: 'var(--shopii-primary)',
                       '&:hover': {
-                        borderColor: '#0A3C8A',
-                        backgroundColor: 'rgba(15, 82, 186, 0.04)',
+                        borderColor: 'var(--shopii-primary-dark)',
+                        backgroundColor: 'var(--shopii-tint)',
                       },
                       fontWeight: 600
                     }}
@@ -674,7 +674,7 @@ const Payment = () => {
                   
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="h6">Total:</Typography>
-                    <Typography variant="h6" fontWeight={700} color="#0F52BA">
+                    <Typography variant="h6" fontWeight={700} color="var(--shopii-primary)">
                       ${formattedPrice}
                     </Typography>
                   </Box>
@@ -682,9 +682,9 @@ const Payment = () => {
                 
                 <Box sx={{ 
                   p: 2, 
-                  backgroundColor: 'rgba(15, 82, 186, 0.04)', 
+                  backgroundColor: 'var(--shopii-tint)',
                   borderRadius: 2,
-                  border: '1px dashed #0F52BA'
+                  border: '1px dashed var(--shopii-primary)'
                 }}>
                   <Typography variant="body2" color="text.secondary">
                     By proceeding with this payment, you agree to our terms and conditions. 
@@ -699,9 +699,9 @@ const Payment = () => {
                 onClick={() => navigate(-1)}
                 sx={{ 
                   mt: 2,
-                  color: '#0F52BA',
+                  color: 'var(--shopii-primary)',
                   '&:hover': {
-                    backgroundColor: 'rgba(15, 82, 186, 0.04)',
+                    backgroundColor: 'var(--shopii-tint)',
                   }
                 }}
               >

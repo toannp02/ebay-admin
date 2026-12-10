@@ -1,492 +1,559 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
   Box,
-  Card,
-  CardContent,
+  Grid,
+  Paper,
+  Stack,
   Typography,
+  Button,
+  TextField,
+  MenuItem,
+  InputAdornment,
   Table,
+  TableHead,
   TableBody,
+  TableRow,
   TableCell,
   TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
   IconButton,
-  Chip,
-  Button,
   Tooltip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  TextField,
-  InputAdornment,
-  Divider,
-  Alert,
-  Snackbar,
+  Switch,
   LinearProgress,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  ListItemText,
+  Pagination,
 } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import AddIcon from '@mui/icons-material/Add';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import ToggleOnIcon from '@mui/icons-material/ToggleOn';
-import ToggleOffIcon from '@mui/icons-material/ToggleOff';
-import SearchIcon from '@mui/icons-material/Search';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import LocalOfferRoundedIcon from '@mui/icons-material/LocalOfferRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import EventBusyRoundedIcon from '@mui/icons-material/EventBusyRounded';
+import ConfirmationNumberRoundedIcon from '@mui/icons-material/ConfirmationNumberRounded';
+import EditRoundedIcon from '@mui/icons-material/EditRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
+import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
+import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
+import voucherService from './VoucherService';
 import VoucherForm from './VoucherForm';
-import VoucherService from './VoucherService';
-import Title from '../Title';
+import {
+  ADMIN_CARD_SX,
+  ADMIN_FILTER_BAR_SX,
+  ADMIN_FILTER_LAYOUT_PROPS,
+  ADMIN_TABLE_HEAD_SX,
+  ADMIN_TABLE_ROW_SX,
+  TABULAR_NUMS_SX,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+  TableSkeletonRows,
+  EmptyStateRow,
+  ConfirmDialog,
+  formatCurrencyUSD,
+  formatDateVN,
+  formatNumber,
+} from '../shared/AdminComponents';
+import { toast } from 'react-toastify';
 
-const VoucherList = () => {
+const PAGE_SIZE = 10;
+
+export default function VoucherList() {
+  const { handleSetDashboardTitle, isReadOnlyRole } = useOutletContext() || {};
+
   const [vouchers, setVouchers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [openForm, setOpenForm] = useState(false);
-  const [selectedVoucher, setSelectedVoucher] = useState(null);
-  const [isEdit, setIsEdit] = useState(false);
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
-  const [deleteDialog, setDeleteDialog] = useState({ open: false, voucher: null });
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [selectedActionVoucher, setSelectedActionVoucher] = useState(null);
 
-  // Fetch voucher data
-  const fetchVouchers = async () => {
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [page, setPage] = useState(1);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingVoucher, setEditingVoucher] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (handleSetDashboardTitle) {
+      handleSetDashboardTitle('Quản lý Khuyến mãi (Vouchers)');
+    }
+  }, [handleSetDashboardTitle]);
+
+  const fetchVouchers = useCallback(async () => {
     try {
       setLoading(true);
-      // Refresh token before making API call
-      VoucherService.refreshToken();
-      const data = await VoucherService.getAllVouchers();
-      setVouchers(data);
-    } catch (error) {
-      console.error('Error fetching vouchers:', error);
-      const status = error.response?.status;
-      const errorMessage = error.response?.data?.message || 'Unknown error';
-      
-      let displayMessage = 'Error loading voucher data';
-      
-      if (status === 403) {
-        displayMessage = 'You do not have permission to access vouchers. Please make sure you are logged in as an admin.';
-      } else if (status === 401) {
-        displayMessage = 'Authentication error. Please log in again.';
-      } else if (errorMessage) {
-        displayMessage = `Error: ${errorMessage}`;
-      }
-      
-      setSnackbar({
-        open: true,
-        message: displayMessage,
-        severity: 'error'
-      });
+      const data = await voucherService.getVouchers();
+      setVouchers(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast.error(err.message || 'Không thể tải danh sách voucher');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchVouchers();
-  }, []);
+  }, [fetchVouchers]);
 
-  // Handle open actions menu
-  const handleOpenActionMenu = (event, voucher) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedActionVoucher(voucher);
+  const getEffectiveStatus = (v) => {
+    const now = new Date();
+    const expired = v.expirationDate && new Date(v.expirationDate) < now;
+    const exhausted = (v.usedCount || 0) >= (v.usageLimit || 1);
+    if (expired) return 'expired';
+    if (exhausted) return 'exhausted';
+    return v.isActive ? 'active' : 'paused';
   };
 
-  const handleCloseActionMenu = () => {
-    setAnchorEl(null);
-  };
-
-  // Filter vouchers based on search term
-  const filteredVouchers = vouchers.filter(voucher => 
-    voucher.code.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  // Handle add/edit form
-  const handleOpenForm = (voucher = null) => {
-    if (voucher) {
-      setSelectedVoucher(voucher);
-      setIsEdit(true);
-    } else {
-      setSelectedVoucher(null);
-      setIsEdit(false);
-    }
-    setOpenForm(true);
-    handleCloseActionMenu();
-  };
-
-  const handleCloseForm = () => {
-    setOpenForm(false);
-    setSelectedVoucher(null);
-  };
-
-  // Handle form submission
-  const handleSubmitForm = async (formData) => {
-    try {
-      setLoading(true);
-      
-      if (isEdit) {
-        await VoucherService.updateVoucher(selectedVoucher._id, formData);
-        setSnackbar({
-          open: true,
-          message: 'Voucher updated successfully',
-          severity: 'success'
-        });
-      } else {
-        await VoucherService.createVoucher(formData);
-        setSnackbar({
-          open: true,
-          message: 'New voucher created successfully',
-          severity: 'success'
-        });
-      }
-      
-      fetchVouchers();
-      handleCloseForm();
-    } catch (error) {
-      console.error('Error saving voucher:', error);
-      setSnackbar({
-        open: true,
-        message: `Error: ${error.response?.data?.message || 'Could not save voucher'}`,
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Handle delete voucher
-  const handleDeleteClick = (voucher) => {
-    setDeleteDialog({ open: true, voucher });
-    handleCloseActionMenu();
-  };
-
-  const handleDeleteConfirm = async () => {
-    try {
-      setLoading(true);
-      await VoucherService.deleteVoucher(deleteDialog.voucher._id);
-      
-      setSnackbar({
-        open: true,
-        message: 'Voucher deleted successfully',
-        severity: 'success'
-      });
-      
-      fetchVouchers();
-    } catch (error) {
-      console.error('Error deleting voucher:', error);
-      setSnackbar({
-        open: true,
-        message: 'Error deleting voucher',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-      setDeleteDialog({ open: false, voucher: null });
-    }
-  };
-
-  // Handle toggle voucher status
-  const handleToggleStatus = async (voucher) => {
-    try {
-      setLoading(true);
-      await VoucherService.toggleVoucherStatus(voucher._id);
-      
-      setSnackbar({
-        open: true,
-        message: `Voucher ${voucher.isActive ? 'deactivated' : 'activated'} successfully`,
-        severity: 'success'
-      });
-      
-      fetchVouchers();
-    } catch (error) {
-      console.error('Error toggling voucher status:', error);
-      setSnackbar({
-        open: true,
-        message: 'Error changing voucher status',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-      handleCloseActionMenu();
-    }
-  };
-
-  // Copy voucher code to clipboard
-  const handleCopyCode = (code) => {
-    navigator.clipboard.writeText(code);
-    setSnackbar({
-      open: true,
-      message: 'Voucher code copied to clipboard',
-      severity: 'info'
+  const stats = useMemo(() => {
+    let active = 0;
+    let expiredOrPaused = 0;
+    let totalRedemptions = 0;
+    vouchers.forEach((v) => {
+      const st = getEffectiveStatus(v);
+      if (st === 'active') active += 1;
+      else expiredOrPaused += 1;
+      totalRedemptions += Number(v.usedCount || 0);
     });
-    handleCloseActionMenu();
+    return {
+      total: vouchers.length,
+      active,
+      expiredOrPaused,
+      totalRedemptions,
+    };
+  }, [vouchers]);
+
+  const filteredVouchers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return vouchers.filter((v) => {
+      const codeMatch = !q || String(v.code || '').toLowerCase().includes(q);
+      const st = getEffectiveStatus(v);
+      const statusMatch =
+        statusFilter === 'all' ||
+        (statusFilter === 'active' && st === 'active') ||
+        (statusFilter === 'inactive' && st !== 'active');
+      const typeMatch =
+        typeFilter === 'all' || (v.discountType || 'percentage') === typeFilter;
+      return codeMatch && statusMatch && typeMatch;
+    });
+  }, [vouchers, search, statusFilter, typeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredVouchers.length / PAGE_SIZE));
+  const paginatedVouchers = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filteredVouchers.slice(start, start + PAGE_SIZE);
+  }, [filteredVouchers, page]);
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setTypeFilter('all');
+    setPage(1);
   };
 
-  const formatDate = (dateString) => {
+  const handleToggleActive = async (voucher) => {
     try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      });
-    } catch (error) {
-      return 'Invalid date';
+      await voucherService.toggleVoucherStatus(voucher._id);
+      toast.success(`Đã cập nhật trạng thái mã "${voucher.code}"`);
+      fetchVouchers();
+    } catch (err) {
+      toast.error(err.message || 'Không thể bật/tắt voucher này');
     }
   };
 
-  const isExpired = (dateString) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      const expirationDate = new Date(dateString);
-      return expirationDate < new Date();
-    } catch {
-      return true;
+      setDeleting(true);
+      await voucherService.deleteVoucher(deleteTarget._id);
+      toast.success(`Đã xóa mã voucher "${deleteTarget.code}"`);
+      setDeleteTarget(null);
+      fetchVouchers();
+    } catch (err) {
+      toast.error(err.message || 'Không thể xóa voucher');
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-      .format(amount);
-  };
+  const hasActiveFilters =
+    Boolean(search.trim()) || statusFilter !== 'all' || typeFilter !== 'all';
 
   return (
     <Box>
-      <Box mb={4}>
-        <Title highlight={true}>Voucher Management</Title>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Create and manage discount vouchers for users across the system.
-        </Typography>
-      </Box>
-
-      <Card elevation={0} sx={{ borderRadius: 2, mb: 4 }}>
-        <CardContent>
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-            <TextField
-              placeholder="Search by voucher code..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+      <PageHeader
+        title="Quản lý Mã Khuyến mãi (Vouchers)"
+        subtitle="Thiết lập chiến dịch giảm giá theo phần trăm hoặc mệnh giá cố định, kiểm soát hạn dùng và lượt sử dụng"
+        actions={
+          <>
+            <Button
               variant="outlined"
               size="small"
-              sx={{ width: 300 }}
+              startIcon={<RefreshRoundedIcon />}
+              onClick={fetchVouchers}
+              disabled={loading}
+              sx={{ bgcolor: '#fff', borderColor: '#e2e8f0', color: '#334155', borderRadius: 2 }}
+            >
+              Làm mới
+            </Button>
+            {!isReadOnlyRole && (
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<AddRoundedIcon />}
+                onClick={() => {
+                  setEditingVoucher(null);
+                  setFormOpen(true);
+                }}
+                sx={{ borderRadius: 2, px: 2 }}
+              >
+                Tạo Voucher mới
+              </Button>
+            )}
+          </>
+        }
+      />
+
+      <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: 3 }}>
+        <Grid item xs={6} lg={3}>
+          <StatCard
+            title="Tổng mã khuyến mãi"
+            value={formatNumber(stats.total)}
+            subtitle="Tất cả chiến dịch trên hệ thống"
+            icon={<LocalOfferRoundedIcon />}
+            tone="info"
+            active={statusFilter === 'all'}
+            onClick={() => {
+              setStatusFilter('all');
+              setPage(1);
+            }}
+          />
+        </Grid>
+        <Grid item xs={6} lg={3}>
+          <StatCard
+            title="Đang hiệu lực"
+            value={formatNumber(stats.active)}
+            subtitle="Khách hàng có thể áp dụng ngay"
+            icon={<CheckCircleRoundedIcon />}
+            tone="success"
+            active={statusFilter === 'active'}
+            onClick={() => {
+              setStatusFilter(statusFilter === 'active' ? 'all' : 'active');
+              setPage(1);
+            }}
+          />
+        </Grid>
+        <Grid item xs={6} lg={3}>
+          <StatCard
+            title="Hết hạn / Tạm ngưng"
+            value={formatNumber(stats.expiredOrPaused)}
+            subtitle="Đã quá hạn, hết lượt hoặc tắt"
+            icon={<EventBusyRoundedIcon />}
+            tone="warning"
+            active={statusFilter === 'inactive'}
+            onClick={() => {
+              setStatusFilter(statusFilter === 'inactive' ? 'all' : 'inactive');
+              setPage(1);
+            }}
+          />
+        </Grid>
+        <Grid item xs={6} lg={3}>
+          <StatCard
+            title="Tổng lượt đã áp dụng"
+            value={formatNumber(stats.totalRedemptions)}
+            subtitle="Số đơn hàng đã dùng mã"
+            icon={<ConfirmationNumberRoundedIcon />}
+            tone="purple"
+          />
+        </Grid>
+      </Grid>
+
+      <Paper elevation={0} sx={ADMIN_CARD_SX}>
+        <Box sx={ADMIN_FILTER_BAR_SX}>
+          <Stack {...ADMIN_FILTER_LAYOUT_PROPS}>
+            <TextField
+              size="small"
+              label="Tìm voucher"
+              placeholder="Ví dụ: WELCOME20"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              sx={{ minWidth: { lg: 248 } }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchIcon fontSize="small" />
+                    <SearchRoundedIcon fontSize="small" sx={{ color: '#94a3b8' }} />
                   </InputAdornment>
-                )
+                ),
               }}
             />
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<AddIcon />}
-              onClick={() => handleOpenForm()}
-            >
-              Add Voucher
-            </Button>
-          </Box>
 
-          {loading && <LinearProgress sx={{ mb: 2 }} />}
+            <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap alignItems="center">
+              <TextField
+                select
+                size="small"
+                label="Loại ưu đãi"
+                value={typeFilter}
+                onChange={(e) => {
+                  setTypeFilter(e.target.value);
+                  setPage(1);
+                }}
+                sx={{ minWidth: 165 }}
+              >
+                <MenuItem value="all">Tất cả loại giảm</MenuItem>
+                <MenuItem value="percentage">Theo phần trăm (%)</MenuItem>
+                <MenuItem value="fixed">Số tiền cố định ($)</MenuItem>
+              </TextField>
 
-          {vouchers.length === 0 && !loading ? (
-            <Alert severity="info" sx={{ my: 2 }}>
-              No vouchers have been created yet. Add a new voucher using the "Add Voucher" button.
-            </Alert>
-          ) : (
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-              <Table sx={{ minWidth: 650 }} size="small">
-                <TableHead sx={{ bgcolor: 'primary.main' }}>
-                  <TableRow>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Voucher Code</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Discount</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Min Order Value</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Max Discount</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Expiration</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">Usage</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">Status</TableCell>
-                    <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {filteredVouchers.map((voucher) => (
-                    <TableRow 
-                      key={voucher._id}
-                      sx={{ 
-                        '&:hover': { backgroundColor: 'rgba(0,0,0,0.04)' },
-                        backgroundColor: isExpired(voucher.expirationDate) ? 'rgba(0,0,0,0.04)' : 'inherit'
-                      }}
-                    >
-                      <TableCell sx={{ fontWeight: 'bold' }}>
-                        <Tooltip title="Copy">
-                          <Box 
-                            sx={{ 
-                              display: 'flex', 
-                              alignItems: 'center', 
-                              cursor: 'pointer'
-                            }}
-                            onClick={() => handleCopyCode(voucher.code)}
-                          >
-                            {voucher.code}
-                            <ContentCopyIcon 
-                              fontSize="small" 
-                              color="action" 
-                              sx={{ ml: 0.5, opacity: 0.5, fontSize: '0.9rem' }} 
-                            />
-                          </Box>
-                        </Tooltip>
-                      </TableCell>
-                      <TableCell>{voucher.discount}%</TableCell>
-                      <TableCell>{formatCurrency(voucher.minOrderValue)}</TableCell>
-                      <TableCell>
-                        {voucher.maxDiscount ? formatCurrency(voucher.maxDiscount) : 'No limit'}
-                      </TableCell>
-                      <TableCell>
-                        <Chip 
-                          label={formatDate(voucher.expirationDate)}
-                          color={isExpired(voucher.expirationDate) ? 'error' : 'default'}
-                          size="small"
-                          variant="outlined"
-                        />
-                      </TableCell>
-                      <TableCell align="center">
-                        {voucher.usedCount || 0}/{voucher.usageLimit}
-                      </TableCell>
-                      <TableCell align="center">
-                        <Chip 
-                          label={voucher.isActive ? 'Active' : 'Inactive'}
-                          color={voucher.isActive ? 'success' : 'default'}
-                          size="small"
-                          variant={voucher.isActive ? 'default' : 'outlined'}
-                        />
-                      </TableCell>
-                      <TableCell align="center">
-                        <IconButton
-                          size="small"
-                          onClick={(event) => handleOpenActionMenu(event, voucher)}
-                        >
-                          <MoreVertIcon fontSize="small" />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </CardContent>
-      </Card>
+              <TextField
+                select
+                size="small"
+                label="Tình trạng"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                sx={{ minWidth: 165 }}
+              >
+                <MenuItem value="all">Mọi tình trạng</MenuItem>
+                <MenuItem value="active">Đang hiệu lực</MenuItem>
+                <MenuItem value="inactive">Hết hạn / Tạm ngưng</MenuItem>
+              </TextField>
 
-      {/* Actions Menu */}
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleCloseActionMenu}
-        PaperProps={{
-          sx: { minWidth: 180, boxShadow: '0px 2px 10px rgba(0,0,0,0.1)', borderRadius: 2 }
-        }}
-      >
-        <MenuItem onClick={() => handleOpenForm(selectedActionVoucher)}>
-          <ListItemIcon>
-            <EditIcon fontSize="small" color="primary" />
-          </ListItemIcon>
-          <ListItemText>Edit</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={() => handleCopyCode(selectedActionVoucher?.code)}>
-          <ListItemIcon>
-            <ContentCopyIcon fontSize="small" color="info" />
-          </ListItemIcon>
-          <ListItemText>Copy Code</ListItemText>
-        </MenuItem>
-        <Divider />
-        {selectedActionVoucher && (
-          <MenuItem onClick={() => handleToggleStatus(selectedActionVoucher)}>
-            <ListItemIcon>
-              {selectedActionVoucher.isActive ? (
-                <ToggleOffIcon fontSize="small" color="warning" />
-              ) : (
-                <ToggleOnIcon fontSize="small" color="success" />
+              {hasActiveFilters && (
+                <Button
+                  size="small"
+                  color="inherit"
+                  startIcon={<FilterAltOffOutlinedIcon />}
+                  onClick={handleResetFilters}
+                  sx={{ color: '#64748b' }}
+                >
+                  Xóa lọc
+                </Button>
               )}
-            </ListItemIcon>
-            <ListItemText>
-              {selectedActionVoucher.isActive ? 'Deactivate' : 'Activate'}
-            </ListItemText>
-          </MenuItem>
-        )}
-        <MenuItem onClick={() => handleDeleteClick(selectedActionVoucher)}>
-          <ListItemIcon>
-            <DeleteIcon fontSize="small" color="error" />
-          </ListItemIcon>
-          <ListItemText>Delete</ListItemText>
-        </MenuItem>
-      </Menu>
+            </Stack>
+          </Stack>
+        </Box>
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={deleteDialog.open}
-        onClose={() => setDeleteDialog({ ...deleteDialog, open: false })}
-        PaperProps={{
-          sx: { borderRadius: 2 }
-        }}
-      >
-        <DialogTitle>
-          <Box display="flex" alignItems="center">
-            <DeleteIcon color="error" sx={{ mr: 1 }} />
-            Delete Voucher Confirmation
-          </Box>
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Are you sure you want to delete voucher <b>{deleteDialog.voucher?.code}</b>?
-            This action cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button 
-            onClick={() => setDeleteDialog({ open: false, voucher: null })}
-            color="inherit"
-          >
-            Cancel
-          </Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained">
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <TableContainer role="region" aria-label="Bảng mã khuyến mãi" tabIndex={0}>
+          <Table>
+            <TableHead sx={ADMIN_TABLE_HEAD_SX}>
+              <TableRow>
+                <TableCell>Mã CODE</TableCell>
+                <TableCell>Mức giảm giá</TableCell>
+                <TableCell align="right">Đơn tối thiểu</TableCell>
+                <TableCell>Tiến độ sử dụng</TableCell>
+                <TableCell>Hạn sử dụng</TableCell>
+                <TableCell align="center">Hiệu lực</TableCell>
+                {!isReadOnlyRole && <TableCell align="right">Thao tác</TableCell>}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {loading ? (
+                <TableSkeletonRows rows={5} columns={isReadOnlyRole ? 6 : 7} />
+              ) : paginatedVouchers.length === 0 ? (
+                <EmptyStateRow
+                  colSpan={isReadOnlyRole ? 6 : 7}
+                  title="Không tìm thấy mã khuyến mãi nào"
+                  onReset={hasActiveFilters ? handleResetFilters : undefined}
+                />
+              ) : (
+                paginatedVouchers.map((v) => {
+                  const eff = getEffectiveStatus(v);
+                  const isPct = (v.discountType || 'percentage') === 'percentage';
+                  const used = Number(v.usedCount || 0);
+                  const limit = Math.max(1, Number(v.usageLimit || 1));
+                  const pctUsed = Math.min(100, Math.round((used / limit) * 100));
 
-      {/* Voucher Form Dialog */}
-      {openForm && (
-        <VoucherForm
-          open={openForm}
-          onClose={handleCloseForm}
-          onSubmit={handleSubmitForm}
-          voucher={selectedVoucher}
-          isEdit={isEdit}
-        />
-      )}
+                  const badgeMap = {
+                    active: { label: 'Đang hiệu lực', tone: 'success' },
+                    paused: { label: 'Đang tạm tắt', tone: 'neutral' },
+                    expired: { label: 'Đã hết hạn', tone: 'danger' },
+                    exhausted: { label: 'Hết lượt dùng', tone: 'warning' },
+                  };
 
-      {/* Snackbar for notifications */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert
-          severity={snackbar.severity}
-          variant="filled"
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
+                  return (
+                    <TableRow key={v._id} sx={ADMIN_TABLE_ROW_SX}>
+                      <TableCell>
+                        <Stack direction="row" spacing={0.75} alignItems="center">
+                          <Box
+                            sx={{
+                              px: 1.25,
+                              py: 0.4,
+                              borderRadius: 1.5,
+                              bgcolor: '#eff6ff',
+                              border: '1px dashed #93c5fd',
+                              color: '#1d4ed8',
+                              fontFamily: 'monospace',
+                              fontWeight: 800,
+                              fontSize: '0.84rem',
+                            }}
+                          >
+                            {v.code}
+                          </Box>
+                          <Tooltip title="Sao chép mã">
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                navigator.clipboard.writeText(v.code || '');
+                                toast.info(`Đã sao chép mã ${v.code}`);
+                              }}
+                            >
+                              <ContentCopyRoundedIcon sx={{ fontSize: 15, color: '#94a3b8' }} />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography variant="body2" fontWeight={800} color="#0f172a" sx={TABULAR_NUMS_SX}>
+                          {isPct ? `Giảm ${v.discount}%` : `Giảm ${formatCurrencyUSD(v.discount)}`}
+                        </Typography>
+                        <Typography variant="caption" color="#64748b" sx={TABULAR_NUMS_SX}>
+                          {isPct
+                            ? v.maxDiscount > 0
+                              ? `Tối đa ${formatCurrencyUSD(v.maxDiscount)}`
+                              : 'Không giới hạn trần'
+                            : 'Trừ trực tiếp vào đơn'}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell align="right" sx={{ fontWeight: 600, ...TABULAR_NUMS_SX }}>
+                        {formatCurrencyUSD(v.minOrderValue || 0)}
+                      </TableCell>
+
+                      <TableCell sx={{ minWidth: 150 }}>
+                        <Stack spacing={0.5}>
+                          <Stack direction="row" justifyContent="space-between">
+                            <Typography variant="caption" fontWeight={700} color="#334155" sx={TABULAR_NUMS_SX}>
+                              {used} / {limit} lượt
+                            </Typography>
+                            <Typography variant="caption" color="#64748b" sx={TABULAR_NUMS_SX}>
+                              {pctUsed}%
+                            </Typography>
+                          </Stack>
+                          <LinearProgress
+                            variant="determinate"
+                            value={pctUsed}
+                            sx={{
+                              height: 6,
+                              borderRadius: 99,
+                              bgcolor: '#e2e8f0',
+                              '& .MuiLinearProgress-bar': {
+                                bgcolor: pctUsed >= 100 ? '#f59e0b' : '#2563eb',
+                              },
+                            }}
+                          />
+                        </Stack>
+                      </TableCell>
+
+                      <TableCell sx={{ color: eff === 'expired' ? '#be123c' : '#64748b', ...TABULAR_NUMS_SX }}>
+                        {formatDateVN(v.expirationDate)}
+                      </TableCell>
+
+                      <TableCell align="center">
+                        <StatusBadge
+                          customTone={badgeMap[eff].tone}
+                          customLabel={badgeMap[eff].label}
+                        />
+                      </TableCell>
+
+                      {!isReadOnlyRole && (
+                        <TableCell align="right">
+                          <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end">
+                            <Tooltip
+                              title={
+                                eff === 'expired' || eff === 'exhausted'
+                                  ? 'Cập nhật hạn dùng / số lượt trước khi bật lại'
+                                  : v.isActive
+                                  ? 'Tạm tắt mã'
+                                  : 'Kích hoạt mã'
+                              }
+                            >
+                              <span>
+                                <Switch
+                                  size="small"
+                                  checked={Boolean(v.isActive) && eff === 'active'}
+                                  disabled={
+                                    !v.isActive && (eff === 'expired' || eff === 'exhausted')
+                                  }
+                                  onChange={() => handleToggleActive(v)}
+                                />
+                              </span>
+                            </Tooltip>
+
+                            <Tooltip title="Chỉnh sửa">
+                              <IconButton
+                                size="small"
+                                onClick={() => {
+                                  setEditingVoucher(v);
+                                  setFormOpen(true);
+                                }}
+                              >
+                                <EditRoundedIcon fontSize="small" sx={{ color: '#2563eb' }} />
+                              </IconButton>
+                            </Tooltip>
+
+                            <Tooltip title="Xóa voucher">
+                              <IconButton size="small" onClick={() => setDeleteTarget(v)}>
+                                <DeleteOutlineRoundedIcon
+                                  fontSize="small"
+                                  sx={{ color: '#ef4444' }}
+                                />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems="center"
+          spacing={1.5}
+          sx={{ px: 3, py: 2, borderTop: '1px solid #e2e8f0', bgcolor: '#fcfcfd' }}
         >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+          <Typography variant="caption" color="#64748b" sx={TABULAR_NUMS_SX}>
+            Hiển thị {paginatedVouchers.length} trên tổng số {formatNumber(filteredVouchers.length)} mã khuyến mãi
+          </Typography>
+          <Pagination
+            count={totalPages}
+            page={page}
+            onChange={(_, p) => setPage(p)}
+            color="primary"
+            size="small"
+            shape="rounded"
+          />
+        </Stack>
+      </Paper>
+
+      <VoucherForm
+        open={formOpen}
+        voucher={editingVoucher}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingVoucher(null);
+        }}
+        onSaved={fetchVouchers}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa mã khuyến mãi"
+        description={`Bạn có chắc chắn muốn xóa vĩnh viễn mã voucher "${deleteTarget?.code}"?`}
+        confirmLabel="Xóa voucher"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </Box>
   );
-};
-
-export default VoucherList; 
+}

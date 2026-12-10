@@ -1,324 +1,274 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
-  TextField,
   Button,
-  Box,
-  FormControl,
-  InputLabel,
-  Select,
+  TextField,
   MenuItem,
-  FormHelperText,
-  Switch,
-  FormControlLabel,
-  InputAdornment,
+  Stack,
   Typography,
-  IconButton,
+  FormControlLabel,
+  Switch,
+  InputAdornment,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import PercentIcon from '@mui/icons-material/Percent';
+import voucherService from './VoucherService';
+import { toast } from 'react-toastify';
 
-const VoucherForm = ({ open, onClose, onSubmit, voucher = null, isEdit = false }) => {
-  const initialState = {
-    code: '',
-    discount: '',
-    minOrderValue: '',
-    usageLimit: '',
-    maxDiscount: '',
-    expirationDate: '',
-    isActive: true
+export default function VoucherForm({ open, voucher, onClose, onSaved }) {
+  const isEditing = Boolean(voucher?._id);
+
+  const getDefaultExpiry = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().split('T')[0];
   };
 
-  const [formData, setFormData] = useState(initialState);
-  const [errors, setErrors] = useState({});
+  const [form, setForm] = useState({
+    code: '',
+    discountType: 'percentage',
+    discount: 10,
+    maxDiscount: 0,
+    minOrderValue: 0,
+    usageLimit: 100,
+    expirationDate: getDefaultExpiry(),
+    isActive: true,
+  });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (voucher && isEdit) {
-      setFormData({
+    if (voucher) {
+      const expStr = voucher.expirationDate
+        ? new Date(voucher.expirationDate).toISOString().split('T')[0]
+        : getDefaultExpiry();
+      setForm({
         code: voucher.code || '',
-        discount: voucher.discount || '',
-        minOrderValue: voucher.minOrderValue || '',
-        usageLimit: voucher.usageLimit || '',
-        maxDiscount: voucher.maxDiscount || '',
-        expirationDate: voucher.expirationDate ? formatDateForInput(new Date(voucher.expirationDate)) : '',
-        isActive: voucher.isActive !== undefined ? voucher.isActive : true
+        discountType: voucher.discountType || 'percentage',
+        discount: voucher.discount ?? 10,
+        maxDiscount: voucher.maxDiscount ?? 0,
+        minOrderValue: voucher.minOrderValue ?? 0,
+        usageLimit: voucher.usageLimit ?? 1,
+        expirationDate: expStr,
+        isActive: voucher.isActive !== undefined ? voucher.isActive : true,
       });
-    } else {
-      setFormData(initialState);
+    } else if (open) {
+      setForm({
+        code: '',
+        discountType: 'percentage',
+        discount: 10,
+        maxDiscount: 0,
+        minOrderValue: 0,
+        usageLimit: 100,
+        expirationDate: getDefaultExpiry(),
+        isActive: true,
+      });
     }
-  }, [voucher, isEdit]);
+  }, [voucher, open]);
 
-  const formatDateForInput = (date) => {
-    const d = new Date(date);
-    let month = '' + (d.getMonth() + 1);
-    let day = '' + d.getDate();
-    const year = d.getFullYear();
-
-    if (month.length < 2) 
-      month = '0' + month;
-    if (day.length < 2) 
-      day = '0' + day;
-
-    return [year, month, day].join('-');
-  };
-
-  const validateForm = () => {
-    let tempErrors = {};
-    let formIsValid = true;
-
-    if (!formData.code || formData.code.trim() === '') {
-      tempErrors.code = "Voucher code cannot be empty";
-      formIsValid = false;
-    } else if (formData.code.length < 3) {
-      tempErrors.code = "Voucher code must be at least 3 characters";
-      formIsValid = false;
-    }
-
-    if (!formData.discount || formData.discount === '') {
-      tempErrors.discount = "Discount value cannot be empty";
-      formIsValid = false;
-    } else if (isNaN(formData.discount) || formData.discount <= 0) {
-      tempErrors.discount = "Discount must be a positive number";
-      formIsValid = false;
-    }
-
-    if (!formData.minOrderValue || formData.minOrderValue === '') {
-      tempErrors.minOrderValue = "Minimum order value cannot be empty";
-      formIsValid = false;
-    } else if (isNaN(formData.minOrderValue) || formData.minOrderValue <= 0) {
-      tempErrors.minOrderValue = "Minimum order value must be a positive number";
-      formIsValid = false;
-    }
-
-    if (!formData.usageLimit || formData.usageLimit === '') {
-      tempErrors.usageLimit = "Usage limit cannot be empty";
-      formIsValid = false;
-    } else if (isNaN(formData.usageLimit) || formData.usageLimit <= 0 || !Number.isInteger(Number(formData.usageLimit))) {
-      tempErrors.usageLimit = "Usage limit must be a positive integer";
-      formIsValid = false;
-    }
-
-    if (formData.maxDiscount && (isNaN(formData.maxDiscount) || formData.maxDiscount <= 0)) {
-      tempErrors.maxDiscount = "Maximum discount must be a positive number";
-      formIsValid = false;
-    }
-
-    if (!formData.expirationDate) {
-      tempErrors.expirationDate = "Expiration date cannot be empty";
-      formIsValid = false;
-    } else {
-      const now = new Date();
-      const selected = new Date(formData.expirationDate);
-      now.setHours(0, 0, 0, 0);
-      if (selected < now) {
-        tempErrors.expirationDate = "Expiration date must be greater than or equal to today";
-        formIsValid = false;
-      }
-    }
-
-    setErrors(tempErrors);
-    return formIsValid;
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
-  };
-
-  const handleSwitchChange = (e) => {
-    setFormData({
-      ...formData,
-      isActive: e.target.checked
-    });
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validateForm()) {
-      // Format data before submitting
-      const submitData = {
-        ...formData,
-        discount: Number(formData.discount),
-        minOrderValue: Number(formData.minOrderValue),
-        usageLimit: Number(formData.usageLimit),
-        maxDiscount: formData.maxDiscount ? Number(formData.maxDiscount) : undefined,
-        expirationDate: formData.expirationDate,
-      };
-      onSubmit(submitData);
+    const cleanCode = String(form.code || '').trim().toUpperCase();
+    if (!cleanCode) {
+      toast.warning('Vui lòng nhập mã Voucher');
+      return;
     }
-  };
+    const numDiscount = Number(form.discount);
+    if (!Number.isFinite(numDiscount) || numDiscount <= 0) {
+      toast.warning('Mức giảm giá phải lớn hơn 0');
+      return;
+    }
+    if (form.discountType === 'percentage' && numDiscount > 100) {
+      toast.warning('Mức giảm theo phần trăm không được vượt quá 100%');
+      return;
+    }
 
-  const handleCancel = () => {
-    setFormData(initialState);
-    setErrors({});
-    onClose();
-  };
+    const payload = {
+      code: cleanCode,
+      discountType: form.discountType,
+      discount: numDiscount,
+      maxDiscount: form.discountType === 'fixed' ? 0 : Math.max(0, Number(form.maxDiscount) || 0),
+      minOrderValue: Math.max(0, Number(form.minOrderValue) || 0),
+      usageLimit: Math.max(1, parseInt(form.usageLimit, 10) || 1),
+      expirationDate: new Date(`${form.expirationDate}T23:59:59.999Z`).toISOString(),
+      isActive: Boolean(form.isActive),
+    };
 
-  // Get minimum date (today)
-  const getTodayFormatted = () => {
-    return formatDateForInput(new Date());
+    try {
+      setSaving(true);
+      if (isEditing) {
+        await voucherService.updateVoucher(voucher._id, payload);
+        toast.success(`Đã cập nhật voucher "${cleanCode}"`);
+      } else {
+        await voucherService.createVoucher(payload);
+        toast.success(`Đã tạo mã voucher "${cleanCode}"`);
+      }
+      if (onSaved) onSaved();
+      if (onClose) onClose();
+    } catch (err) {
+      toast.error(err.message || 'Lỗi khi lưu voucher');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <Dialog 
-      open={open} 
-      onClose={handleCancel}
-      maxWidth="md"
+    <Dialog
+      open={Boolean(open)}
+      onClose={saving ? undefined : onClose}
+      maxWidth="sm"
       fullWidth
-      PaperProps={{
-        sx: { borderRadius: 2 }
-      }}
+      PaperProps={{ sx: { borderRadius: 3 } }}
     >
-      <DialogTitle sx={{ 
-        display: 'flex', 
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        backgroundColor: 'primary.main',
-        color: 'white'
-      }}>
-        {isEdit ? 'Edit Voucher' : 'Add New Voucher'}
-        <IconButton
-          edge="end"
-          color="inherit"
-          onClick={handleCancel}
-          aria-label="close"
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent dividers>
-        <Box component="form" noValidate sx={{ mt: 2 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-            <TextField
-              label="Voucher Code"
-              name="code"
-              value={formData.code}
-              onChange={handleChange}
-              variant="outlined"
-              fullWidth
-              margin="normal"
-              error={!!errors.code}
-              helperText={errors.code}
-              disabled={isEdit} // Cannot edit code when updating
-              InputProps={{
-                sx: { textTransform: 'uppercase' }
-              }}
-            />
+      <form onSubmit={handleSubmit}>
+        <DialogTitle sx={{ fontWeight: 800 }}>
+          {isEditing ? `Chỉnh sửa Voucher ${voucher.code}` : 'Tạo Mã Khuyến mãi (Voucher) mới'}
+          <Typography variant="body2" color="#64748b">
+            Thiết lập điều kiện giảm giá theo phần trăm hoặc số tiền cố định (USD)
+          </Typography>
+        </DialogTitle>
+
+        <DialogContent dividers sx={{ py: 2.5 }}>
+          <Stack spacing={2.25}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label="Mã Voucher"
+                placeholder="VD: SUMMER30"
+                required
+                fullWidth
+                size="small"
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                inputProps={{ style: { fontFamily: 'monospace', fontWeight: 700 } }}
+              />
+              <TextField
+                select
+                label="Loại giảm giá"
+                fullWidth
+                size="small"
+                value={form.discountType}
+                onChange={(e) => setForm({ ...form, discountType: e.target.value })}
+              >
+                <MenuItem value="percentage">Theo phần trăm (%)</MenuItem>
+                <MenuItem value="fixed">Số tiền cố định ($ USD)</MenuItem>
+              </TextField>
+            </Stack>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label={
+                  form.discountType === 'percentage'
+                    ? 'Phần trăm giảm (%)'
+                    : 'Số tiền giảm trực tiếp ($)'
+                }
+                type="number"
+                required
+                fullWidth
+                size="small"
+                inputProps={{
+                  min: 0.01,
+                  max: form.discountType === 'percentage' ? 100 : undefined,
+                  step: '0.01',
+                }}
+                value={form.discount}
+                onChange={(e) => setForm({ ...form, discount: e.target.value })}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      {form.discountType === 'percentage' ? '%' : '$'}
+                    </InputAdornment>
+                  ),
+                }}
+              />
+
+              {form.discountType === 'percentage' && (
+                <TextField
+                  label="Giảm tối đa (0 = không giới hạn)"
+                  type="number"
+                  fullWidth
+                  size="small"
+                  inputProps={{ min: 0, step: '0.01' }}
+                  value={form.maxDiscount}
+                  onChange={(e) => setForm({ ...form, maxDiscount: e.target.value })}
+                  InputProps={{
+                    startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                  }}
+                />
+              )}
+            </Stack>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label="Đơn hàng tối thiểu"
+                type="number"
+                fullWidth
+                size="small"
+                inputProps={{ min: 0, step: '0.01' }}
+                value={form.minOrderValue}
+                onChange={(e) => setForm({ ...form, minOrderValue: e.target.value })}
+                InputProps={{
+                  startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                }}
+              />
+              <TextField
+                label="Tổng lượt sử dụng tối đa"
+                type="number"
+                required
+                fullWidth
+                size="small"
+                inputProps={{ min: 1, step: 1 }}
+                value={form.usageLimit}
+                onChange={(e) => setForm({ ...form, usageLimit: e.target.value })}
+              />
+            </Stack>
 
             <TextField
-              label="Discount (%)"
-              name="discount"
-              type="number"
-              value={formData.discount}
-              onChange={handleChange}
-              variant="outlined"
-              fullWidth
-              margin="normal"
-              error={!!errors.discount}
-              helperText={errors.discount}
-              InputProps={{
-                endAdornment: <InputAdornment position="end"><PercentIcon /></InputAdornment>,
-              }}
-            />
-
-            <TextField
-              label="Minimum Order Value ($)"
-              name="minOrderValue"
-              type="number"
-              value={formData.minOrderValue}
-              onChange={handleChange}
-              variant="outlined"
-              fullWidth
-              margin="normal"
-              error={!!errors.minOrderValue}
-              helperText={errors.minOrderValue}
-              InputProps={{
-                endAdornment: <InputAdornment position="end">$</InputAdornment>,
-              }}
-            />
-
-            <TextField
-              label="Maximum Usage Limit"
-              name="usageLimit"
-              type="number"
-              value={formData.usageLimit}
-              onChange={handleChange}
-              variant="outlined"
-              fullWidth
-              margin="normal"
-              error={!!errors.usageLimit}
-              helperText={errors.usageLimit}
-            />
-
-            <TextField
-              label="Maximum Discount ($)"
-              name="maxDiscount"
-              type="number"
-              value={formData.maxDiscount}
-              onChange={handleChange}
-              variant="outlined"
-              fullWidth
-              margin="normal"
-              error={!!errors.maxDiscount}
-              helperText={errors.maxDiscount || "Optional"}
-              InputProps={{
-                endAdornment: <InputAdornment position="end">$</InputAdornment>,
-              }}
-            />
-
-            <TextField
-              label="Expiration Date"
-              name="expirationDate"
+              label="Ngày hết hạn"
               type="date"
-              value={formData.expirationDate}
-              onChange={handleChange}
-              InputLabelProps={{ 
-                shrink: true,
-              }}
-              inputProps={{
-                min: getTodayFormatted()
-              }}
+              required
               fullWidth
-              margin="normal"
-              error={!!errors.expirationDate}
-              helperText={errors.expirationDate}
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              value={form.expirationDate}
+              onChange={(e) => setForm({ ...form, expirationDate: e.target.value })}
             />
-          </Box>
 
-          <Box sx={{ mt: 2 }}>
             <FormControlLabel
               control={
                 <Switch
-                  checked={formData.isActive}
-                  onChange={handleSwitchChange}
-                  color="primary"
+                  checked={form.isActive}
+                  onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                 />
               }
               label={
-                <Typography color={formData.isActive ? "success.main" : "text.secondary"}>
-                  {formData.isActive ? "Voucher is active" : "Voucher is inactive"}
+                <Typography variant="body2" color="#334155">
+                  Kích hoạt cho phép áp dụng ngay (Active)
                 </Typography>
               }
             />
-          </Box>
-        </Box>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={handleCancel} color="inherit">
-          Cancel
-        </Button>
-        <Button onClick={handleSubmit} variant="contained" color="primary">
-          {isEdit ? 'Update' : 'Add'}
-        </Button>
-      </DialogActions>
+          </Stack>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button
+            onClick={onClose}
+            disabled={saving}
+            variant="outlined"
+            color="inherit"
+            sx={{ borderRadius: 2 }}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            disabled={saving}
+            variant="contained"
+            sx={{ borderRadius: 2, px: 3 }}
+          >
+            {saving ? 'Đang lưu...' : isEditing ? 'Lưu cập nhật' : 'Tạo Voucher'}
+          </Button>
+        </DialogActions>
+      </form>
     </Dialog>
   );
-};
-
-export default VoucherForm; 
+}

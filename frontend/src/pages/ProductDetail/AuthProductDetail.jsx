@@ -87,7 +87,7 @@ const PriceTag = styled(Typography)(({ theme }) => ({
   position: 'relative',
   padding: theme.spacing(1, 2),
   borderRadius: '8px',
-  backgroundColor: 'rgba(15, 82, 186, 0.05)'
+  backgroundColor: 'var(--shopii-tint)'
 }));
 
 const ActionButton = styled(Button)(({ theme }) => ({
@@ -108,7 +108,7 @@ const ReviewCard = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(3),
   borderRadius: 16,
   marginBottom: theme.spacing(2),
-  boxShadow: '0 2px 12px rgba(0,0,0,0.04)',
+  border: '1px solid var(--shopii-line)', boxShadow: 'none',
   transition: 'transform 0.2s ease',
   '&:hover': {
     boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
@@ -481,7 +481,7 @@ const AuthProductDetail = () => {
                 size="medium" 
                 sx={{ 
                   backgroundColor: 'rgba(15, 82, 186, 0.1)', 
-                  color: '#0F52BA',
+                  color: 'var(--shopii-primary)',
                   fontWeight: 600,
                   mr: 1,
                   borderRadius: '12px',
@@ -522,7 +522,7 @@ const AuthProductDetail = () => {
             </Box>
             
             {/* Seller Information */}
-            <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', bgcolor: 'rgba(15, 82, 186, 0.04)', p: 1.5, borderRadius: 2 }}>
+            <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', bgcolor: 'var(--shopii-tint)', p: 1.5, borderRadius: 2 }}>
               <Avatar 
                 src={productData.sellerId?.avatarURL}
                 sx={{ width: 36, height: 36, mr: 1.5 }}
@@ -577,7 +577,7 @@ const AuthProductDetail = () => {
       
       {/* Tabs: Description, Reviews, Seller Info */}
       <Box sx={{ mt: 8 }}>
-        <Paper elevation={0} sx={{ borderRadius: 4, overflow: 'hidden', mb: 4, boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
+        <Paper elevation={0} sx={{ borderRadius: 4, overflow: 'hidden', mb: 4, border: '1px solid var(--shopii-line)', boxShadow: 'none' }}>
           <Tabs 
             value={tabValue} 
             onChange={handleTabChange} 
@@ -609,12 +609,12 @@ const AuthProductDetail = () => {
               <Paper sx={{ 
                 p: 4, 
                 borderRadius: 3, 
-                bgcolor: 'rgba(15, 82, 186, 0.05)', 
+                bgcolor: 'var(--shopii-tint)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 minWidth: 180,
-                boxShadow: '0 2px 12px rgba(0,0,0,0.04)'
+                border: '1px solid var(--shopii-line)', boxShadow: 'none'
               }}>
                 <Typography variant="h2" color="primary" fontWeight={700} sx={{ mb: 1 }}>
                   {averageRating.toFixed(1)}
