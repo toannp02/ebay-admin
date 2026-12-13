@@ -29,26 +29,22 @@ import {
   Fade,
   Zoom
 } from '@mui/material';
-import { 
-  AddShoppingCart, 
-  Store, 
-  Inventory, 
-  LocalShipping,
-  LocalOffer,
-  Description,
-  Reviews,
-  Reply,
-  Send,
-  Chat,
-  ShoppingBag,
-  Star,
-  Favorite,
-  FavoriteBorder,
-  Share
-} from '@mui/icons-material';
+import AddShoppingCart from '@mui/icons-material/AddShoppingCart';
+import Store from '@mui/icons-material/Store';
+import Inventory from '@mui/icons-material/Inventory';
+import LocalOffer from '@mui/icons-material/LocalOffer';
+import Description from '@mui/icons-material/Description';
+import Reply from '@mui/icons-material/Reply';
+import Send from '@mui/icons-material/Send';
+import Chat from '@mui/icons-material/Chat';
+import ShoppingBag from '@mui/icons-material/ShoppingBag';
+import Star from '@mui/icons-material/Star';
+import Favorite from '@mui/icons-material/Favorite';
+import FavoriteBorder from '@mui/icons-material/FavoriteBorder';
 import { styled } from '@mui/material/styles';
 
 import { startConversation } from '../../features/chat/chatSlice';
+import { sendMessage } from '../../services/socketService';
 
 // Enhanced styled components for better UI
 const StyledRating = styled(Rating)({
@@ -330,9 +326,6 @@ const AuthProductDetail = () => {
           secure_url: imageUrl,
           public_id: `product-${product.product._id}`
         } : null;
-        
-        // Send message directly using socketService
-        const { sendMessage } = require('../../services/socketService');
         
         // Create the message data
         const messageData = {
