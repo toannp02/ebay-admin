@@ -93,7 +93,12 @@ const chatSlice = createSlice({
       if (!state.messages[conversationId]) {
         state.messages[conversationId] = [];
       }
-      state.messages[conversationId].push(message);
+      const alreadyExists = message?._id && state.messages[conversationId].some(
+        (m) => m._id === message._id
+      );
+      if (!alreadyExists) {
+        state.messages[conversationId].push(message);
+      }
       
       // Update the last message of the conversation
       const conversationIndex = state.conversations.findIndex(

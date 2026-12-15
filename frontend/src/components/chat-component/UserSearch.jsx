@@ -106,7 +106,10 @@ const UserSearch = ({ onSelectUser }) => {
             <div
               key={user._id}
               className="flex items-center p-3 hover:bg-gray-100 cursor-pointer border-b border-gray-100"
-              onClick={() => handleSelectUser(user)}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                handleSelectUser(user);
+              }}
             >
               <div className="w-10 h-10 rounded-full bg-gray-300 mr-3 flex items-center justify-center overflow-hidden">
                 {user.avatarURL ? (
