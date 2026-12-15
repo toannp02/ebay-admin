@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { shopiiColors, shopiiFontFamily, shopiiPalette } from '../../styles/shopiiTheme';
+import ebayLogo from '../../assets/images/ebayLogo.png';
 import {
   Box,
   CssBaseline,
@@ -269,11 +270,16 @@ export default function AdminDashboardLayout() {
             component={RouterLink}
             to="/admin"
             onClick={() => setMobileOpen(false)}
-            underline="hover"
-            color="text.primary"
-            sx={{ fontSize: '1.15rem', fontWeight: 700 }}
+            aria-label="eBay Admin"
+            underline="none"
+            sx={{ display: 'inline-flex', alignItems: 'center' }}
           >
-            eBay
+            <Box
+              component="img"
+              src={ebayLogo}
+              alt="eBay"
+              sx={{ height: 32, width: 'auto', display: 'block' }}
+            />
           </Link>
         )}
 

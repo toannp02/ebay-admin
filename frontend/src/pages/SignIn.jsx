@@ -38,7 +38,7 @@ const SignIn = () => {
   const [twoFARequired, setTwoFARequired] = useState(false);
   const [tempToken, setTempToken] = useState('');
   const [twoFACode, setTwoFACode] = useState('');
-  const [trustDevice, setTrustDevice] = useState(true);
+  const [trustDevice, setTrustDevice] = useState(false);
 
   // Handle input changes
   const handleChange = (e) => {

@@ -77,7 +77,7 @@ export default function MarketplaceHeader({ products, categories }) {
       <div className="market-utility">
         <div className="market-wrap market-utility-row">
           {isAuthenticated ? (
-            <span>Hi, {user?.username || user?.fullname || 'there'}</span>
+            <span aria-hidden="true" />
           ) : (
             <span><Link to="/signin">Sign in</Link><span className="market-utility-separator">or</span><Link to="/signup">Register</Link></span>
           )}

@@ -40,6 +40,7 @@ function getClientIp(req) {
 }
 
 function isInternalIp(req) {
+    if (process.env.FORCE_ADMIN_2FA === 'true') return false;
     const ip = getClientIp(req);
     const allowlist = parseAllowlist();
     if (isRfc1918(ip)) return true;
