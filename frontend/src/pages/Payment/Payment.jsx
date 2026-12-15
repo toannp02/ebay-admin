@@ -667,7 +667,9 @@ const Payment = () => {
                 <Box sx={{ mb: 3 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                     <Typography variant="body1" color="text.secondary">Order ID:</Typography>
-                    <Typography variant="body1" fontWeight={500}>{orderId}</Typography>
+                    <Typography variant="body1" fontWeight={500}>
+                      {orderId ? `#${orderId.slice(-8).toUpperCase()}` : 'N/A'}
+                    </Typography>
                   </Box>
                   
                   <Divider sx={{ my: 2 }} />

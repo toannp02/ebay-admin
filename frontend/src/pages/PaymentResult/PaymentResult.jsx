@@ -258,7 +258,7 @@ const PaymentResult = () => {
                     Mã đơn hàng:
                   </Typography>
                   <Typography variant="h6" fontWeight={600} sx={{ color: 'var(--shopii-primary)' }}>
-                    {paymentResult.orderId}
+                    #{String(paymentResult.orderId).slice(-8).toUpperCase()}
                   </Typography>
                 </Box>
               )}
