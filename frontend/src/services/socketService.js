@@ -2,6 +2,7 @@ import { io } from 'socket.io-client';
 import store from '../redux/store';
 import {
   addMessage,
+  fetchConversations,
   updateOnlineStatus,
   updateTypingStatus,
   incrementUnreadCount
@@ -30,6 +31,10 @@ export const initSocketConnection = () => {
     // Setup event listeners
     socket.on('connect', () => {
       console.log('Connected to chat server');
+      const activeConv = store.store.getState().chat.activeConversation;
+      if (activeConv) {
+        socket.emit('joinConversation', activeConv);
+      }
     });
     
     socket.on('connect_error', (error) => {
@@ -50,6 +55,17 @@ export const initSocketConnection = () => {
         store.store.dispatch(incrementUnreadCount({
           conversationId: message.conversationId
         }));
+      }
+    });
+
+    socket.on('messageNotification', ({ conversationId, message }) => {
+      const state = store.store.getState();
+      const exists = state.chat.conversations.some((c) => c._id === conversationId);
+      if (!exists) {
+        store.store.dispatch(fetchConversations());
+      } else if (state.chat.activeConversation !== conversationId && message) {
+        store.store.dispatch(addMessage({ conversationId, message }));
+        store.store.dispatch(incrementUnreadCount({ conversationId }));
       }
     });
     

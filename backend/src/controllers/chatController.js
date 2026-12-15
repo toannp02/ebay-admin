@@ -2,6 +2,28 @@ const { User, Message, Conversation } = require('../models');
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 
+const formatConversation = (conv, userId) => {
+  const validParticipants = (conv.participants || []).filter(Boolean);
+  const otherParticipant = validParticipants.find(
+    p => p._id.toString() !== userId.toString()
+  ) || { _id: null, username: 'Người dùng đã xóa', fullname: 'Người dùng đã xóa', avatarURL: '' };
+
+  let unread = 0;
+  if (conv.unreadCount && typeof conv.unreadCount.get === 'function') {
+    unread = conv.unreadCount.get(userId.toString()) || 0;
+  } else if (conv.unreadCount && typeof conv.unreadCount === 'object') {
+    unread = conv.unreadCount[userId.toString()] || 0;
+  }
+
+  return {
+    _id: conv._id,
+    participant: otherParticipant,
+    lastMessage: conv.lastMessage || null,
+    unreadCount: unread,
+    updatedAt: conv.updatedAt
+  };
+};
+
 /**
  * Get all conversations for the current user
  */
@@ -23,27 +45,7 @@ const getConversations = async (req, res) => {
     .sort({ updatedAt: -1 });
     
     // Format response to include participant details (excluding current user)
-    const formattedConversations = conversations.map(conv => {
-      const validParticipants = (conv.participants || []).filter(Boolean);
-      const otherParticipant = validParticipants.find(
-        p => p._id.toString() !== userId.toString()
-      ) || { _id: null, username: 'Người dùng đã xóa', fullname: 'Người dùng đã xóa', avatarURL: '' };
-
-      let unread = 0;
-      if (conv.unreadCount && typeof conv.unreadCount.get === 'function') {
-        unread = conv.unreadCount.get(userId.toString()) || 0;
-      } else if (conv.unreadCount && typeof conv.unreadCount === 'object') {
-        unread = conv.unreadCount[userId.toString()] || 0;
-      }
-      
-      return {
-        _id: conv._id,
-        participant: otherParticipant,
-        lastMessage: conv.lastMessage,
-        unreadCount: unread,
-        updatedAt: conv.updatedAt
-      };
-    });
+    const formattedConversations = conversations.map(conv => formatConversation(conv, userId));
     
     return res.status(200).json({
       success: true,
@@ -152,12 +154,16 @@ const findOrCreateConversation = async (req, res) => {
     .populate({
       path: 'participants',
       select: 'username fullname avatarURL'
+    })
+    .populate({
+      path: 'lastMessage',
+      select: 'content createdAt sender'
     });
     
     if (conversation) {
       return res.status(200).json({
         success: true,
-        conversation
+        conversation: formatConversation(conversation, userId)
       });
     }
     
@@ -174,7 +180,7 @@ const findOrCreateConversation = async (req, res) => {
     
     return res.status(201).json({
       success: true,
-      conversation: newConversation
+      conversation: formatConversation(newConversation, userId)
     });
   } catch (error) {
     logger.error('Error creating conversation:', error);

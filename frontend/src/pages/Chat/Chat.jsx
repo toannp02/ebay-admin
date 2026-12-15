@@ -80,17 +80,33 @@ const Chat = () => {
     }
   }, [location.state, dispatch]);
   
-  // Join conversation room when active conversation changes
+  // Join conversation room and fetch messages when active conversation changes
   useEffect(() => {
-    if (!activeConversation || !socket) return;
+    if (!activeConversation) return;
     
     // Fetch messages for the active conversation
     dispatch(fetchMessages(activeConversation));
     
-    // Join the conversation room
-    joinConversation(activeConversation);
+    // Join the conversation room if socket is ready
+    if (socket) {
+      joinConversation(activeConversation);
+    }
     
-    // Mark unread messages as read
+    // Mobile: Switch to message view
+    if (isMobile) {
+      setShowConversations(false);
+    }
+    
+    return () => {
+      if (socket) {
+        leaveConversation(activeConversation);
+      }
+    };
+  }, [activeConversation, socket, dispatch, isMobile]);
+
+  // Mark unread messages as read when messages load or update
+  useEffect(() => {
+    if (!activeConversation || !socket) return;
     const conversationMessages = messages[activeConversation] || [];
     const currentUserId = user?.id || user?._id;
     const unreadMessages = conversationMessages
@@ -100,16 +116,7 @@ const Chat = () => {
     if (unreadMessages.length > 0) {
       markAsRead(activeConversation, unreadMessages);
     }
-    
-    // Mobile: Switch to message view
-    if (isMobile) {
-      setShowConversations(false);
-    }
-    
-    return () => {
-      leaveConversation(activeConversation);
-    };
-  }, [activeConversation, socket, dispatch, messages, user, isMobile]);
+  }, [activeConversation, messages, socket, user]);
   
   const handleSelectConversation = (conversationId) => {
     dispatch(setActiveConversation(conversationId));
