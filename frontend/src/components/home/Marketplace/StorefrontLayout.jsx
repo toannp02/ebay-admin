@@ -21,7 +21,7 @@ export default function StorefrontLayout() {
           <Outlet context={catalog} />
         </main>
       </div>
-      <footer aria-label="Shopii footer">
+      <footer aria-label="eBay footer">
         <Footer categories={catalog.categories} />
         <FooterBottom />
       </footer>

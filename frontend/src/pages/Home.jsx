@@ -199,7 +199,7 @@ export default function Home() {
       <section className="market-hero" aria-labelledby="market-title">
         <div className="market-hero-copy">
           <h1 id="market-title">Find something worth keeping.</h1>
-          <p>Shop electronics, clothing and home goods from sellers on Shopii.</p>
+          <p>Shop electronics, clothing and home goods from sellers on eBay.</p>
           <button type="button" className="market-button" onClick={() => browseCategory('')}>
             Browse products <FiArrowRight aria-hidden="true" />
           </button>

@@ -63,7 +63,7 @@ exports.register = async (req, res) => {
 
     // Gửi email chào mừng
     try {
-      await sendEmail(user.email, "Welcome to Shopii", "Thank you for registering with us!");
+      await sendEmail(user.email, "Welcome to eBay", "Thank you for registering with us!");
     } catch (emailError) {
       logger.error("Failed to send welcome email:", emailError);
     }
@@ -334,7 +334,7 @@ exports.setupAdmin2FA = async (req, res) => {
     let otpauth;
 
     if (!base32Secret || forceRegenerate) {
-      const secret = speakeasy.generateSecret({ name: `Shopii Admin (${user.email})` });
+      const secret = speakeasy.generateSecret({ name: `eBay (${user.email})` });
       base32Secret = secret.base32;
       otpauth = secret.otpauth_url;
       user.twoFASecret = base32Secret;
@@ -342,7 +342,7 @@ exports.setupAdmin2FA = async (req, res) => {
     } else {
       otpauth = speakeasy.otpauthURL({
         secret: base32Secret,
-        label: encodeURIComponent(`Shopii Admin (${user.email})`),
+        label: encodeURIComponent(`eBay (${user.email})`),
         encoding: 'base32',
       });
     }

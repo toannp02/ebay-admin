@@ -20,7 +20,7 @@ const transporter = nodemailer.createTransport({
 const sendEmail = async (to, subject, text) => {
   try {
     const mailOptions = {
-      from: `"Shopii" <${process.env.EMAIL_USER}>`,
+      from: `"eBay" <${process.env.EMAIL_USER}>`,
       to,
       subject,
       text,

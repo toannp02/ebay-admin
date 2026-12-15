@@ -28,7 +28,7 @@
   gap: 12px;
 }
 
-.account-header img { width: clamp(96px, 18vw, 126px); }
+.account-header img { width: clamp(92px, 16vw, 118px); }
 
 .account-header a:last-child {
   display: inline-flex;

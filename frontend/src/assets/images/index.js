@@ -1,5 +1,5 @@
-import logo from "./shopiiLogo.png";
-import logoLight from "./shopiiLogo.png";
+import logo from "./ebayLogo.png";
+import logoLight from "./ebayLogo.png";
 import bannerImgOne from "./banner/bannerImgOne.webp";
 import bannerImgTwo from "./banner/bannerImgTwo.webp";
 import bannerImgThree from "./banner/bannerImgThree.webp";

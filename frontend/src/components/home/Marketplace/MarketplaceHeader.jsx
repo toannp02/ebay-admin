@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { FiChevronDown, FiSearch, FiShoppingBag } from 'react-icons/fi';
-import shopiiLogo from '../../../assets/images/shopiiLogo.png';
+import ebayLogo from '../../../assets/images/ebayLogo.png';
 import { logout } from '../../../features/auth/authSlice';
 import { fetchCart } from '../../../features/cart/cartSlice';
 import { matchesSearch, productCategory } from './useMarketplaceCatalog';
@@ -77,12 +77,12 @@ export default function MarketplaceHeader({ products, categories }) {
       <div className="market-utility">
         <div className="market-wrap market-utility-row">
           {isAuthenticated ? (
-            <span>Hi, {user?.username || user?.fullname || 'there'}</span>
+            <span aria-hidden="true" />
           ) : (
             <span><Link to="/signin">Sign in</Link><span className="market-utility-separator">or</span><Link to="/signup">Register</Link></span>
           )}
           <div className="market-utility-actions">
-            <Link to={sellPath}>Sell on Shopii</Link>
+            <Link to={sellPath}>Sell on eBay</Link>
             {isAuthenticated && (
               <details ref={accountMenu} className="market-popover market-account">
                 <summary>My account <FiChevronDown aria-hidden="true" /></summary>
@@ -103,8 +103,8 @@ export default function MarketplaceHeader({ products, categories }) {
       </div>
 
       <div className="market-wrap market-masthead">
-        <Link className="market-brand" to="/" aria-label="Shopii home">
-          <img src={shopiiLogo} alt="Shopii" />
+        <Link className="market-brand" to="/" aria-label="eBay home">
+          <img src={ebayLogo} alt="eBay" />
         </Link>
         <form
           className="market-search"
