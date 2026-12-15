@@ -244,13 +244,13 @@ exports.approveUser = async (req, res) => {
         ? "Tài khoản của bạn đã được duyệt"
         : "Tài khoản của bạn chưa được duyệt";
       let emailText = approved
-        ? `Kính gửi ${user.username},\n\nTài khoản của bạn đã được duyệt bởi quản trị viên. Bạn có thể bắt đầu sử dụng dịch vụ của chúng tôi.\n\nTrân trọng,\nShopii Team`
+        ? `Kính gửi ${user.username},\n\nTài khoản của bạn đã được duyệt bởi quản trị viên. Bạn có thể bắt đầu sử dụng dịch vụ của chúng tôi.\n\nTrân trọng,\neBay Team`
         : `Kính gửi ${user.username},\n\nRất tiếc, tài khoản của bạn chưa được duyệt bởi quản trị viên.`;
       if (!approved && rejectionReason) {
         emailText += `\n\nLý do: ${rejectionReason}`;
       }
       if (!approved) {
-        emailText += `\n\nVui lòng liên hệ hỗ trợ để biết thêm chi tiết.\n\nTrân trọng,\nShopii Team`;
+        emailText += `\n\nVui lòng liên hệ hỗ trợ để biết thêm chi tiết.\n\nTrân trọng,\neBay Team`;
       }
       await safeSendEmail(user.email, emailSubject, emailText);
     }
@@ -339,7 +339,7 @@ exports.updateUserByAdmin = async (req, res) => {
       await safeSendEmail(
         user.email,
         "Cửa hàng của bạn đã bị tạm ngưng",
-        `Kính gửi ${user.username},\n\nCửa hàng của bạn (${lockedStore.storeName}) đã bị tạm ngưng do tài khoản bị khóa.\n\nTrân trọng,\nShopii Team`
+        `Kính gửi ${user.username},\n\nCửa hàng của bạn (${lockedStore.storeName}) đã bị tạm ngưng do tài khoản bị khóa.\n\nTrân trọng,\neBay Team`
       );
     }
     if (action && action !== previousAction) {
@@ -349,8 +349,8 @@ exports.updateUserByAdmin = async (req, res) => {
           : "Tài khoản của bạn đã được mở khóa";
       const emailText =
         action === "lock"
-          ? `Kính gửi ${user.username},\n\nTài khoản của bạn đã bị khóa bởi quản trị viên.${user.lockReason ? `\nLý do: ${user.lockReason}` : ""}\n\nTrân trọng,\nShopii Team`
-          : `Kính gửi ${user.username},\n\nTài khoản của bạn đã được mở khóa. Bạn có thể tiếp tục sử dụng dịch vụ.\n\nTrân trọng,\nShopii Team`;
+          ? `Kính gửi ${user.username},\n\nTài khoản của bạn đã bị khóa bởi quản trị viên.${user.lockReason ? `\nLý do: ${user.lockReason}` : ""}\n\nTrân trọng,\neBay Team`
+          : `Kính gửi ${user.username},\n\nTài khoản của bạn đã được mở khóa. Bạn có thể tiếp tục sử dụng dịch vụ.\n\nTrân trọng,\neBay Team`;
       await safeSendEmail(user.email, emailSubject, emailText);
     }
 
@@ -697,13 +697,13 @@ exports.updateStoreStatusByAdmin = async (req, res) => {
       let emailText = "";
       if (status === "approved") {
         emailSubject = "Cửa hàng của bạn đã được duyệt";
-        emailText = `Kính gửi ${seller.username},\n\nCửa hàng (${store.storeName}) đã được duyệt thành công!\n\nTrân trọng,\nShopii Team`;
+        emailText = `Kính gửi ${seller.username},\n\nCửa hàng (${store.storeName}) đã được duyệt thành công!\n\nTrân trọng,\neBay Team`;
       } else if (status === "rejected") {
         emailSubject = "Cửa hàng của bạn đã bị từ chối";
-        emailText = `Kính gửi ${seller.username},\n\nCửa hàng (${store.storeName}) đã bị từ chối duyệt.\n\nTrân trọng,\nShopii Team`;
+        emailText = `Kính gửi ${seller.username},\n\nCửa hàng (${store.storeName}) đã bị từ chối duyệt.\n\nTrân trọng,\neBay Team`;
       } else {
         emailSubject = "Cửa hàng của bạn đang chờ duyệt";
-        emailText = `Kính gửi ${seller.username},\n\nCửa hàng (${store.storeName}) đã được chuyển sang trạng thái chờ duyệt.\n\nTrân trọng,\nShopii Team`;
+        emailText = `Kính gửi ${seller.username},\n\nCửa hàng (${store.storeName}) đã được chuyển sang trạng thái chờ duyệt.\n\nTrân trọng,\neBay Team`;
       }
       await safeSendEmail(seller.email, emailSubject, emailText);
     }
@@ -774,7 +774,7 @@ exports.updateStoreByAdmin = async (req, res) => {
       await safeSendEmail(
         seller.email,
         `Cập nhật cửa hàng ${store.storeName}`,
-        `Kính gửi ${seller.username},\n\nThông tin và trạng thái cửa hàng (${store.storeName}) đã được cập nhật thành: ${store.status}.\n\nTrân trọng,\nShopii Team`
+        `Kính gửi ${seller.username},\n\nThông tin và trạng thái cửa hàng (${store.storeName}) đã được cập nhật thành: ${store.status}.\n\nTrân trọng,\neBay Team`
       );
     }
 
@@ -1428,7 +1428,7 @@ exports.updateOrderStatusAdmin = async (req, res) => {
       await safeSendEmail(
         buyer.email,
         `Cập nhật trạng thái đơn hàng #${String(orderId).slice(-8).toUpperCase()}`,
-        `Kính gửi ${buyer.username},\n\nĐơn hàng #${orderId} của bạn đã được cập nhật trạng thái thành: ${statusMessages[status] || status}.\n\nTổng giá trị: $${Number(order.totalPrice || 0).toFixed(2)}\n\nTrân trọng,\nShopii Team`
+        `Kính gửi ${buyer.username},\n\nĐơn hàng #${orderId} của bạn đã được cập nhật trạng thái thành: ${statusMessages[status] || status}.\n\nTổng giá trị: $${Number(order.totalPrice || 0).toFixed(2)}\n\nTrân trọng,\neBay Team`
       );
     }
 
@@ -1769,7 +1769,7 @@ exports.updateDisputeByAdmin = async (req, res) => {
       await safeSendEmail(
         dispute.raisedBy.email,
         `Cập nhật khiếu nại #${String(dispute._id).slice(-8).toUpperCase()}`,
-        `Kính gửi ${dispute.raisedBy.username},\n\nKhiếu nại của bạn đã được cập nhật trạng thái thành: ${dispute.status}.${dispute.resolution ? `\nHướng giải quyết: ${dispute.resolution}` : ""}\n\nTrân trọng,\nShopii Team`
+        `Kính gửi ${dispute.raisedBy.username},\n\nKhiếu nại của bạn đã được cập nhật trạng thái thành: ${dispute.status}.${dispute.resolution ? `\nHướng giải quyết: ${dispute.resolution}` : ""}\n\nTrân trọng,\neBay Team`
       );
     }
 
@@ -1931,7 +1931,7 @@ exports.updateReturnRequestByAdmin = async (req, res) => {
       await safeSendEmail(
         returnReq.userId.email,
         `Cập nhật yêu cầu trả hàng #${String(returnReq._id).slice(-8).toUpperCase()}`,
-        `Kính gửi ${returnReq.userId.username},\n\nYêu cầu trả hàng của bạn đã được cập nhật trạng thái thành: ${returnReq.status}.${returnReq.adminNote ? `\nPhản hồi từ Admin: ${returnReq.adminNote}` : ""}\n\nTrân trọng,\nShopii Team`
+        `Kính gửi ${returnReq.userId.username},\n\nYêu cầu trả hàng của bạn đã được cập nhật trạng thái thành: ${returnReq.status}.${returnReq.adminNote ? `\nPhản hồi từ Admin: ${returnReq.adminNote}` : ""}\n\nTrân trọng,\neBay Team`
       );
     }
 

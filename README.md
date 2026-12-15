@@ -1,10 +1,10 @@
-# Shopii · EBay_Admin
+# eBay
 
-Shopii là dự án sàn thương mại điện tử gồm giao diện mua hàng, cổng người bán, dashboard quản trị và REST API. Frontend dùng React 18, Redux Toolkit, Material UI và Tailwind CSS. Backend dùng Express, MongoDB, Mongoose và Socket.IO.
+eBay là dự án sàn thương mại điện tử gồm giao diện mua hàng, cổng người bán, dashboard quản trị và REST API. Frontend dùng React 18, Redux Toolkit, Material UI và Tailwind CSS. Backend dùng Express, MongoDB, Mongoose và Socket.IO.
 
 ## Hình ảnh giao diện
 
-![Trang chủ Shopii với thanh tìm kiếm, banner và các danh mục mua sắm](docs/screenshots/shopii-home.webp)
+![Trang chủ eBay với thanh tìm kiếm, banner và các danh mục mua sắm](docs/screenshots/shopii-home.webp)
 
 <details>
 <summary>Xem cổng người bán và dashboard quản trị</summary>
@@ -13,7 +13,7 @@ Hai dashboard được chụp với dữ liệu minh họa.
 
 ### Cổng người bán
 
-![Cổng người bán Shopii với số liệu bán hàng và biểu đồ doanh thu theo ngày](docs/screenshots/shopii-seller.webp)
+![Cổng người bán eBay với số liệu bán hàng và biểu đồ doanh thu theo ngày](docs/screenshots/shopii-seller.webp)
 
 ### Quản trị
 
@@ -67,7 +67,7 @@ npm install
 npm start
 ```
 
-Mở [Shopii trên localhost](http://localhost:3000/). Khi chạy với cổng mặc định, hãy để `REACT_APP_API_URL` trống hoặc bỏ biến này để các client dùng URL local tương ứng. Một số client frontend tự thêm tiền tố `/api`, các client khác nhận URL đã có tiền tố. Nếu triển khai ở địa chỉ khác, cần thống nhất cách cấu hình URL giữa các client trước khi build.
+Mở [eBay trên localhost](http://localhost:3000/). Khi chạy với cổng mặc định, hãy để `REACT_APP_API_URL` trống hoặc bỏ biến này để các client dùng URL local tương ứng. Một số client frontend tự thêm tiền tố `/api`, các client khác nhận URL đã có tiền tố. Nếu triển khai ở địa chỉ khác, cần thống nhất cách cấu hình URL giữa các client trước khi build.
 
 | Đường dẫn | Khu vực |
 | --- | --- |

@@ -273,7 +273,7 @@ export default function AdminDashboardLayout() {
             color="text.primary"
             sx={{ fontSize: '1.15rem', fontWeight: 700 }}
           >
-            EBay Admin
+            eBay
           </Link>
         )}
 

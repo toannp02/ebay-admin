@@ -83,7 +83,7 @@ const StoreRegistration = () => {
             Register as Seller
           </h1>
           <p className="mt-2 text-sm">
-            Set up your store and start selling on Shopii
+            Set up your store and start selling on eBay
           </p>
         </div>
         
