@@ -90,8 +90,10 @@ export default function ManageProduct() {
   const [catList, setCatList] = useState([]);
   const [catLoading, setCatLoading] = useState(false);
   const [newCatName, setNewCatName] = useState('');
+  const [newCatDesc, setNewCatDesc] = useState('');
   const [editingCatId, setEditingCatId] = useState(null);
   const [editingCatName, setEditingCatName] = useState('');
+  const [editingCatDesc, setEditingCatDesc] = useState('');
 
   useEffect(() => {
     if (handleSetDashboardTitle) {
@@ -244,10 +246,14 @@ export default function ManageProduct() {
     e.preventDefault();
     if (!newCatName.trim()) return;
     try {
-      const res = await adminApi.createCategory({ name: newCatName.trim() });
+      const res = await adminApi.createCategory({
+        name: newCatName.trim(),
+        description: newCatDesc.trim(),
+      });
       if (res.data?.success) {
         toast.success('Đã thêm danh mục mới');
         setNewCatName('');
+        setNewCatDesc('');
         loadCategoriesManager();
         fetchProducts();
       }
@@ -259,9 +265,12 @@ export default function ManageProduct() {
   const handleUpdateCategory = async (catId) => {
     if (!editingCatName.trim()) return;
     try {
-      const res = await adminApi.updateCategory(catId, { name: editingCatName.trim() });
+      const res = await adminApi.updateCategory(catId, {
+        name: editingCatName.trim(),
+        description: editingCatDesc.trim(),
+      });
       if (res.data?.success) {
-        toast.success('Đã đổi tên danh mục');
+        toast.success('Đã cập nhật danh mục');
         setEditingCatId(null);
         loadCategoriesManager();
         fetchProducts();
@@ -491,7 +500,14 @@ export default function ManageProduct() {
                     </TableCell>
 
                     <TableCell align="center">
-                      <StatusBadge status={prod.status || 'available'} />
+                      <Stack spacing={0.5} alignItems="center">
+                        <StatusBadge status={prod.status || 'available'} />
+                        {prod.isAuction === false && prod.status !== 'hidden' && (
+                          <Typography variant="caption" color="#64748b">
+                            Chưa lên trang chủ
+                          </Typography>
+                        )}
+                      </Stack>
                     </TableCell>
 
                     <TableCell align="right">
@@ -704,23 +720,32 @@ export default function ManageProduct() {
         <DialogContent dividers>
           {!isReadOnlyRole && (
             <Box component="form" onSubmit={handleCreateCategory} sx={{ mb: 2.5 }}>
-              <Stack direction="row" spacing={1.25}>
+              <Stack spacing={1.25}>
+                <Stack direction="row" spacing={1.25}>
+                  <TextField
+                    size="small"
+                    fullWidth
+                    placeholder="Nhập tên danh mục mới (VD: Phụ kiện thông minh)..."
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                  />
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    startIcon={<AddRoundedIcon />}
+                    disabled={!newCatName.trim()}
+                    sx={{ borderRadius: 2, whiteSpace: 'nowrap', px: 2.5 }}
+                  >
+                    Thêm mới
+                  </Button>
+                </Stack>
                 <TextField
                   size="small"
                   fullWidth
-                  placeholder="Nhập tên danh mục mới (VD: Phụ kiện thông minh)..."
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="Mô tả danh mục (tùy chọn)..."
+                  value={newCatDesc}
+                  onChange={(e) => setNewCatDesc(e.target.value)}
                 />
-                <Button
-                  type="submit"
-                  variant="contained"
-                  startIcon={<AddRoundedIcon />}
-                  disabled={!newCatName.trim()}
-                  sx={{ borderRadius: 2, whiteSpace: 'nowrap', px: 2.5 }}
-                >
-                  Thêm mới
-                </Button>
               </Stack>
             </Box>
           )}
@@ -745,28 +770,38 @@ export default function ManageProduct() {
                   sx={{ py: 0.5 }}
                 >
                   {editingCatId === cat._id ? (
-                    <Stack direction="row" spacing={1} flexGrow={1}>
+                    <Stack spacing={1} flexGrow={1}>
+                      <Stack direction="row" spacing={1}>
+                        <TextField
+                          size="small"
+                          fullWidth
+                          label="Tên danh mục"
+                          value={editingCatName}
+                          onChange={(e) => setEditingCatName(e.target.value)}
+                        />
+                        <Button
+                          size="small"
+                          variant="contained"
+                          onClick={() => handleUpdateCategory(cat._id)}
+                        >
+                          Lưu
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="text"
+                          color="inherit"
+                          onClick={() => setEditingCatId(null)}
+                        >
+                          Hủy
+                        </Button>
+                      </Stack>
                       <TextField
                         size="small"
                         fullWidth
-                        value={editingCatName}
-                        onChange={(e) => setEditingCatName(e.target.value)}
+                        label="Mô tả (tùy chọn)"
+                        value={editingCatDesc}
+                        onChange={(e) => setEditingCatDesc(e.target.value)}
                       />
-                      <Button
-                        size="small"
-                        variant="contained"
-                        onClick={() => handleUpdateCategory(cat._id)}
-                      >
-                        Lưu
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="text"
-                        color="inherit"
-                        onClick={() => setEditingCatId(null)}
-                      >
-                        Hủy
-                      </Button>
                     </Stack>
                   ) : (
                     <>
@@ -774,6 +809,11 @@ export default function ManageProduct() {
                         <Typography variant="body2" fontWeight={700} color="#0f172a">
                           {cat.name}
                         </Typography>
+                        {cat.description && (
+                          <Typography variant="caption" color="#475569" display="block">
+                            {cat.description}
+                          </Typography>
+                        )}
                         <Typography variant="caption" color="#64748b" sx={TABULAR_NUMS_SX}>
                           {cat.productCount || 0} sản phẩm liên kết
                         </Typography>
@@ -785,6 +825,7 @@ export default function ManageProduct() {
                             onClick={() => {
                               setEditingCatId(cat._id);
                               setEditingCatName(cat.name);
+                              setEditingCatDesc(cat.description || '');
                             }}
                           >
                             <EditRoundedIcon fontSize="small" sx={{ color: '#2563eb' }} />

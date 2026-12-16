@@ -13,6 +13,7 @@ const productSchema = new Schema(
       required: true,
     },
     sellerId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    // Also used by public storefront listing (`listAllProducts`) as the active-listing visibility flag
     isAuction: { type: Boolean, default: false },
     auctionEndTime: { type: Date },
     status: {

@@ -1023,13 +1023,23 @@ exports.updateProductStatusAdmin = async (req, res) => {
       product.status = status;
     }
 
+    let syncedQty;
+    if (inventoryQuantity !== undefined) {
+      syncedQty = Math.max(0, parseInt(inventoryQuantity, 10) || 0);
+      // Only auto-sync between available and out_of_stock so hidden/pending moderation states are preserved
+      if (syncedQty === 0 && product.status === "available") {
+        product.status = "out_of_stock";
+      } else if (syncedQty > 0 && product.status === "out_of_stock") {
+        product.status = "available";
+      }
+    }
+
     await product.save();
 
-    if (inventoryQuantity !== undefined) {
-      const qty = Math.max(0, parseInt(inventoryQuantity, 10) || 0);
+    if (syncedQty !== undefined) {
       await Inventory.findOneAndUpdate(
         { productId: product._id },
-        { quantity: qty, lastUpdated: new Date() },
+        { quantity: syncedQty, lastUpdated: new Date() },
         { upsert: true, new: true }
       );
     }
@@ -1046,12 +1056,22 @@ exports.updateProductStatusAdmin = async (req, res) => {
 
 exports.deleteProductAdmin = async (req, res) => {
   try {
-    const product = await Product.findByIdAndDelete(req.params.id);
+    const product = await Product.findById(req.params.id);
     if (!product) {
       return res
         .status(404)
         .json({ success: false, message: "Sản phẩm không tồn tại" });
     }
+    const orderItemCount = await OrderItem.countDocuments({
+      productId: product._id,
+    });
+    if (orderItemCount > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Không thể xóa sản phẩm vì đã có ${orderItemCount} dòng đơn hàng liên quan. Vui lòng sử dụng chức năng Tạm ẩn.`,
+      });
+    }
+    await Product.findByIdAndDelete(product._id);
     await Promise.all([
       Inventory.deleteMany({ productId: product._id }),
       Review.deleteMany({ productId: product._id }),
@@ -2006,9 +2026,19 @@ exports.updateCategoryAdmin = async (req, res) => {
       .json({ success: false, message: "Tên danh mục là bắt buộc" });
   }
   try {
+    const trimmed = String(name).trim();
+    const existing = await Category.findOne({
+      _id: { $ne: categoryId },
+      name: { $regex: new RegExp(`^${escapeRegex(trimmed)}$`, "i") },
+    });
+    if (existing) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Danh mục với tên này đã tồn tại" });
+    }
     const category = await Category.findByIdAndUpdate(
       categoryId,
-      { name: String(name).trim(), ...(description !== undefined ? { description } : {}) },
+      { name: trimmed, ...(description !== undefined ? { description } : {}) },
       { new: true, runValidators: true }
     );
     if (!category) {
