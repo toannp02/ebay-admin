@@ -50,6 +50,21 @@ export default function UpdateProduct({
     }
   }, [product]);
 
+  const handleInventoryChange = (rawValue) => {
+    setForm((prev) => {
+      const next = { ...prev, inventoryQuantity: rawValue };
+      if (rawValue !== '') {
+        const qty = Math.max(0, parseInt(rawValue, 10) || 0);
+        if (qty === 0 && prev.status === 'available') {
+          next.status = 'out_of_stock';
+        } else if (qty > 0 && prev.status === 'out_of_stock') {
+          next.status = 'available';
+        }
+      }
+      return next;
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!product?._id) return;
@@ -123,9 +138,7 @@ export default function UpdateProduct({
                 fullWidth
                 size="small"
                 value={form.inventoryQuantity}
-                onChange={(e) =>
-                  setForm({ ...form, inventoryQuantity: e.target.value })
-                }
+                onChange={(e) => handleInventoryChange(e.target.value)}
               />
             </Stack>
 
@@ -207,9 +220,14 @@ export default function UpdateProduct({
                 />
               }
               label={
-                <Typography variant="body2" color="#334155">
-                  Hiển thị trên trang chủ sàn giao dịch (Active Listing)
-                </Typography>
+                <Box>
+                  <Typography variant="body2" color="#334155">
+                    Hiển thị trên trang chủ sàn giao dịch (Active Listing)
+                  </Typography>
+                  <Typography variant="caption" color="#64748b">
+                    Nếu tắt, sản phẩm sẽ không hiện ở trang chủ công khai dù đang ở trạng thái Đang bán
+                  </Typography>
+                </Box>
               }
             />
           </Stack>
